@@ -1,0 +1,81 @@
+export const initialStock = {
+  lots: [
+    { id: 'CT-2401', name: 'Cotton Twill', shade: 'Indigo', unit: 'm', quantity: 127500, rate: 18500 },
+    { id: 'LN-2402', name: 'Linen Blend', shade: 'Sand', unit: 'm', quantity: 83500, rate: 24550 },
+    { id: 'VS-2403', name: 'Viscose Yarn', shade: 'Ecru', unit: 'kg', quantity: 43250, rate: 32000 },
+    { id: 'DN-2404', name: 'Stretch Denim', shade: 'Slate', unit: 'm', quantity: 0, rate: 28100 },
+  ],
+  invoices: [],
+  nextInvoice: 1,
+};
+
+// Quantities use thousandths of a metre or kilogram (not floating-point).
+export function parseQuantity(text) {
+  if (typeof text !== 'string') return null;
+  const match = /^(\d{1,6})(?:\.(\d{1,3}))?$/.exec(text.trim());
+  if (!match) return null;
+  const value = Number(match[1]) * 1000 + Number((match[2] ?? '').padEnd(3, '0'));
+  return value > 0 ? value : null;
+}
+
+export function lineSubtotal(quantity, rate) {
+  // Multiply in integer units, rounding half up to the nearest paise per line.
+  return Number((BigInt(quantity) * BigInt(rate) + 500n) / 1000n);
+}
+
+const formatter = new Intl.NumberFormat('en-IN');
+export function inr(paise) {
+  const p = BigInt(paise);
+  return '₹' + formatter.format(p / 100n) + '.' + String(p % 100n).padStart(2, '0');
+}
+
+export function units(quantity) {
+  const fraction = String(quantity % 1000).padStart(3, '0').replace(/0+$/, '');
+  return formatter.format(Math.floor(quantity / 1000)) + (fraction ? '.' + fraction : '');
+}
+
+export function reviewDraft(lots, draft) {
+  if (!Array.isArray(draft) || draft.length === 0) throw Error('Add at least one invoice line.');
+  const used = new Map();
+  const lines = draft.map(({ lotId, quantity }, index) => {
+    const lot = lots.find(({ id }) => id === lotId);
+    if (!lot) throw Error('Line ' + (index + 1) + ': choose an available lot.');
+    if (!Number.isSafeInteger(quantity) || quantity <= 0) throw Error('Line ' + (index + 1) + ': enter a positive quantity of up to three decimal places.');
+    const combined = (used.get(lotId) ?? 0) + quantity;
+    if (combined > lot.quantity) throw Error('Lot ' + lotId + ': only ' + units(lot.quantity) + ' ' + lot.unit + ' available across all lines.');
+    used.set(lotId, combined);
+    const subtotal = lineSubtotal(quantity, lot.rate);
+    if (subtotal <= 0) throw Error('Line ' + (index + 1) + ': quantity is too small to bill one paise.');
+    return { lotId, name: lot.name, shade: lot.shade, unit: lot.unit, rate: lot.rate, quantity, subtotal };
+  });
+  return { lines, used, total: lines.reduce((sum, line) => sum + line.subtotal, 0) };
+}
+
+export function finalizeInvoice(stock, draft, reference, issuedAt) {
+  const title = reference?.trim();
+  if (!title || title.length > 60) throw Error('Enter a demo reference of 1–60 characters.');
+  const { lines, used, total } = reviewDraft(stock.lots, draft);
+  const invoice = {
+    id: 'TX-' + String(stock.nextInvoice).padStart(4, '0'),
+    reference: title, issuedAt, lines, total,
+  };
+  return {
+    nextInvoice: stock.nextInvoice + 1,
+    lots: stock.lots.map((lot) => ({ ...lot, quantity: lot.quantity - (used.get(lot.id) ?? 0) })),
+    invoices: [invoice, ...stock.invoices],
+  };
+}
+
+export function readStock(storage) {
+  try {
+    const saved = JSON.parse(storage.getItem(storageKey));
+    if (saved?.version === 1 && Array.isArray(saved.data.lots) &&
+        Array.isArray(saved.data.invoices) && Number.isSafeInteger(saved.data.nextInvoice)) return saved.data;
+  } catch { /* An unavailable or malformed store starts with demo data. */ }
+  return initialStock;
+}
+
+export const storageKey = 'textile-stock-billing';
+export function saveStock(storage, data) {
+  storage.setItem(storageKey, JSON.stringify({ version: 1, data }));
+}

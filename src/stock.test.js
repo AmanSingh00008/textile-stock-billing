@@ -1,0 +1,51 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { finalizeInvoice, initialStock, inr, lineSubtotal, parseQuantity, readStock, reviewDraft, saveStock } from './stock.js';
+
+const line = (quantity, lotId = 'CT-2401') => ({ lotId, quantity });
+
+test('accepts quantities to 3 places, and rejects malformed or nonpositive values', () => {
+  assert.equal(parseQuantity('12.345'), 12345);
+  assert.equal(parseQuantity(' 2.1 '), 2100);
+  for (const bad of ['', '12.', '1.0001', '-1', '0.000', '1e2', '1,000']) assert.equal(parseQuantity(bad), null);
+});
+
+test('rounds half paise up and formats Indian currency', () => {
+  assert.equal(lineSubtotal(1, 18500), 19);
+  assert.equal(lineSubtotal(1250, 24550), 30688);
+  assert.equal(inr(10002953), '₹1,00,029.53');
+});
+
+test('rejects empty, invalid and cumulatively oversold drafts', () => {
+  assert.throws(() => reviewDraft(initialStock.lots, []), /at least one/);
+  assert.throws(() => reviewDraft(initialStock.lots, [line(100, 'missing')]), /choose/);
+  assert.throws(() => reviewDraft(initialStock.lots, [line(null)]), /positive/);
+  assert.throws(() => reviewDraft(initialStock.lots, [line(100000), line(28000)]), /only 127.5 m/);
+  assert.throws(() => reviewDraft(initialStock.lots, [line(1000, 'DN-2404')]), /only 0 m/);
+  assert.throws(() => finalizeInvoice(initialStock, [line(1000)], ' ', 0), /reference/);
+});
+
+test('issues invoice, snapshots two unit types, and decrements the correct lots without mutation', () => {
+  const stock = finalizeInvoice(initialStock, [line(2000), line(500), line(125, 'VS-2403')], ' Mill Demo ', 0);
+  assert.equal(stock.invoices[0].id, 'TX-0001');
+  assert.equal(stock.invoices[0].reference, 'Mill Demo');
+  assert.equal(stock.invoices[0].total, 50250);
+  assert.deepEqual(stock.invoices[0].lines.map(({ unit }) => unit), ['m', 'm', 'kg']);
+  assert.equal(stock.lots[0].quantity, 125000);
+  assert.equal(stock.lots[2].quantity, 43125);
+  assert.equal(initialStock.lots[0].quantity, 127500);
+  assert.equal(initialStock.invoices.length, 0);
+  assert.equal(stock.nextInvoice, 2);
+  assert.throws(() => finalizeInvoice(stock, [line(125001)], 'Next', 0), /only 125 m/);
+});
+
+test('persists finalized state with invoice counters and falls back on bad storage', () => {
+  const data = new Map();
+  const storage = { setItem: (k, v) => data.set(k, v), getItem: (k) => data.get(k) };
+  const stock = finalizeInvoice(initialStock, [line(250)], 'Demo', 0);
+  assert.equal(readStock(storage), initialStock);
+  saveStock(storage, stock);
+  assert.deepEqual(readStock(storage), stock);
+  data.set('textile-stock-billing', '{"version":1}');
+  assert.equal(readStock(storage), initialStock);
+});

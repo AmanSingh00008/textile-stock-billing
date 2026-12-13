@@ -1,0 +1,167 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { finalizeInvoice, inr, initialStock, parseQuantity, readStock, reviewDraft, saveStock, units } from './stock.js';
+import './styles.css';
+
+function StockTable({ lots }) {
+  return (
+    <div className="table-scroll" role="region" aria-label="Inventory table" tabIndex={0}>
+      <table>
+        <thead><tr><th scope="col">Lot ID</th><th scope="col">Material</th><th scope="col">Available</th><th scope="col">Rate / unit</th></tr></thead>
+        <tbody>{lots.map((lot) => (
+          <tr key={lot.id}>
+            <th scope="row"><span className="lot-id">{lot.id}</span></th>
+            <td><strong>{lot.name}</strong><span className="shade">{lot.shade}</span></td>
+            <td>{lot.quantity ? units(lot.quantity) + ' ' + lot.unit : <span className="pill">Out of stock</span>}</td>
+            <td>{inr(lot.rate)} / {lot.unit}</td>
+          </tr>
+        ))}</tbody>
+      </table>
+    </div>
+  );
+}
+
+function InvoiceHistory({ invoices }) {
+  return invoices.length ? (
+    <ul className="history">{invoices.map((invoice) => (
+      <li key={invoice.id}>
+        <details>
+          <summary>{invoice.id} · {invoice.reference} · {inr(invoice.total)}</summary>
+          <p className="muted"><time dateTime={new Date(invoice.issuedAt).toISOString()}>{new Date(invoice.issuedAt).toLocaleDateString('en-IN')}</time> · Demo invoice</p>
+          <ul>{invoice.lines.map((line, index) => (
+            <li key={index}>{line.lotId} {line.name} ({line.shade}): {units(line.quantity)} {line.unit} × {inr(line.rate)} = {inr(line.subtotal)}</li>
+          ))}</ul>
+        </details>
+      </li>
+    ))}</ul>
+  ) : <p className="muted empty">No invoices yet. Issue one from the draft to see it here.</p>;
+}
+
+function App() {
+  const [stock, setStock] = useState(() => {
+    try { return readStock(window.localStorage); } catch { return initialStock; }
+  });
+  const [storageWarning, setStorageWarning] = useState(false);
+  const [reference, setReference] = useState('');
+  const [draft, setDraft] = useState([{ id: 1, lotId: '', raw: '' }]);
+  const nextLine = useRef(2);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const feedback = useRef(null);
+  const referenceInput = useRef(null);
+  const fieldRefs = useRef(new Map());
+  const draftData = draft.map(({ lotId, raw }) => ({ lotId, quantity: parseQuantity(raw) }));
+  let preview = null;
+  try { preview = reviewDraft(stock.lots, draftData); } catch { /* Incomplete drafts don't show a total. */ }
+
+  useEffect(() => {
+    try { saveStock(window.localStorage, stock); setStorageWarning(false); } catch { setStorageWarning(true); }
+  }, [stock]);
+
+  function editLine(id, property, value) {
+    setDraft((current) => current.map((line) => line.id === id ? { ...line, [property]: value } : line));
+    setError('');
+    setNotice('');
+  }
+  function addLine() {
+    const id = nextLine.current++;
+    setDraft((current) => [...current, { id, lotId: '', raw: '' }]);
+    setError('');
+    setNotice('');
+    requestAnimationFrame(() => fieldRefs.current.get(id)?.focus());
+  }
+  function removeLine(index, id) {
+    const focusId = draft[index + 1]?.id ?? draft[index - 1]?.id;
+    setDraft((current) => current.filter((line) => line.id !== id));
+    fieldRefs.current.get(focusId)?.focus();
+    setError('');
+  }
+  function issueInvoice(event) {
+    event.preventDefault();
+    setNotice('');
+    try {
+      const next = finalizeInvoice(stock, draftData, reference, Date.now());
+      setStock(next);
+      setReference('');
+      setDraft([{ id: nextLine.current++, lotId: '', raw: '' }]);
+      setError('');
+      setNotice(next.invoices[0].id + ' issued. Stock balances have been updated.');
+      referenceInput.current?.focus();
+    } catch (problem) {
+      setError(problem.message);
+      requestAnimationFrame(() => feedback.current?.focus());
+    }
+  }
+
+  return (
+    <>
+      <header className="hero">
+        <div className="frame">
+          <div className="eyebrow">PLANT OPERATIONS <span>PORTFOLIO DEMO</span></div>
+          <h1>Textile Stock &amp; Billing</h1>
+          <p>Track metre- and kilogram-based textile lots, draft a bill, and see stock update when you issue it.</p>
+        </div>
+      </header>
+      <main className="frame dashboard">
+        {storageWarning && <p className="warning" role="alert">Browser storage is unavailable. Changes will be lost on refresh.</p>}
+        <section className="metrics" aria-label="Workflow overview">
+          <div><span>Lots in stock</span><strong>{stock.lots.filter((lot) => lot.quantity > 0).length}</strong></div>
+          <div><span>Invoices issued</span><strong>{stock.invoices.length}</strong></div>
+          <div><span>Total billed</span><strong>{inr(stock.invoices.reduce((sum, invoice) => sum + BigInt(invoice.total), 0n))}</strong></div>
+        </section>
+
+        <div className="work-grid">
+          <section className="panel" aria-labelledby="inventory-heading">
+            <div className="panel-header"><p className="kicker">01 / Inventory</p><h2 id="inventory-heading">Stock by lot</h2><p className="muted">Available quantity and the current rate for each lot.</p></div>
+            <StockTable lots={stock.lots} />
+          </section>
+          <section className="panel" aria-labelledby="draft-heading">
+            <div className="panel-header"><p className="kicker">02 / Billing</p><h2 id="draft-heading">Invoice draft</h2><p className="muted">Stock is deducted only after issuing the invoice.</p></div>
+            <form onSubmit={issueInvoice} noValidate>
+              <label>Demo reference
+                <input ref={referenceInput} value={reference} maxLength={60} required placeholder="e.g. Mill Order A17" onChange={(event) => { setReference(event.target.value); setError(''); setNotice(''); }} />
+              </label>
+              {draft.map(({ id, lotId, raw }, index) => {
+                const lot = stock.lots.find((candidate) => candidate.id === lotId);
+                return (
+                  <fieldset key={id}>
+                    <legend>Line {index + 1}</legend>
+                    <div className="fields">
+                      <label>Lot
+                        <select ref={(element) => { if (element) fieldRefs.current.set(id, element); else fieldRefs.current.delete(id); }}
+                          value={lotId} required onChange={(event) => editLine(id, 'lotId', event.target.value)}>
+                          <option value="">Select a lot</option>
+                          {stock.lots.map((entry) => <option key={entry.id} value={entry.id} disabled={!entry.quantity}>
+                            {entry.id} · {entry.name}{entry.quantity ? '' : ' (out of stock)'}
+                          </option>)}
+                        </select>
+                      </label>
+                      <label>Qty{lot ? ' (' + lot.unit + ')' : ''}
+                        <input required value={raw} inputMode="decimal" placeholder="0.000" maxLength={10} onChange={(event) => editLine(id, 'raw', event.target.value)} />
+                      </label>
+                      {draft.length > 1 && <button type="button" className="text-button" onClick={() => removeLine(index, id)} aria-label={'Remove line ' + (index + 1)}>Remove</button>}
+                    </div>
+                    {lot && <p className="muted hint">{units(lot.quantity)} {lot.unit} in stock · {inr(lot.rate)} / {lot.unit}{preview ? ' · ' + inr(preview.lines[index].subtotal) + ' line total' : ''}</p>}
+                  </fieldset>
+                );
+              })}
+              <button type="button" className="secondary" onClick={addLine}>+ Add line</button>
+              <div className="draft-total"><span>Draft total</span><strong>{preview ? inr(preview.total) : '—'}</strong></div>
+              {error && <p className="warning" tabIndex={-1} ref={feedback} role="alert">{error}</p>}
+              <button type="submit" className="primary">Issue demo invoice</button>
+              <div role="status">{notice}</div>
+            </form>
+          </section>
+        </div>
+
+        <section className="panel" aria-labelledby="history-heading">
+          <div className="panel-header"><p className="kicker">03 / Records</p><h2 id="history-heading">Invoice history</h2></div>
+          <InvoiceHistory invoices={stock.invoices} />
+        </section>
+        <footer>Synthetic data only. This demo stores records in this browser. No payments or tax calculations.</footer>
+      </main>
+    </>
+  );
+}
+
+createRoot(document.getElementById('root')).render(<App />);
