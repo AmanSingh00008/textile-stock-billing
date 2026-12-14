@@ -63,3 +63,6 @@ legend { font-size: .75rem; font-weight: 700; color: #385746; padding-inline: .3
   .fields { grid-template-columns: minmax(0,1fr) minmax(0,.6fr); }
   .fields button { justify-self: start; }
 }
+
+.receipt-form { margin-top: 1rem; }
+.receipt-form h3 { margin: 0 0 0.75rem; }

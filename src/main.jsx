@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { finalizeInvoice, inr, initialStock, parseQuantity, readStock, reviewDraft, saveStock, units } from './stock.js';
+import { finalizeInvoice, inr, initialStock, parseQuantity, readStock, receiveStock, reviewDraft, saveStock, units } from './stock.js';
 import './styles.css';
 
 function StockTable({ lots }) {
@@ -18,6 +18,48 @@ function StockTable({ lots }) {
         ))}</tbody>
       </table>
     </div>
+  );
+}
+
+function StockReceiptForm({ stock, onReceive }) {
+  const [lotId, setLotId] = useState('');
+  const [raw, setRaw] = useState('');
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const lot = stock.lots.find((entry) => entry.id === lotId);
+  function receive(event) {
+    event.preventDefault();
+    setNotice('');
+    try {
+      const next = receiveStock(stock, lotId, raw, Date.now());
+      onReceive(next);
+      setNotice('Received ' + units(next.receipts[0].quantity) + ' ' + lot.unit + ' into ' + lotId + '.');
+      setRaw('');
+      setError('');
+    } catch (problem) {
+      setError(problem.message);
+    }
+  }
+
+  return (
+    <form className="receipt-form" onSubmit={receive} noValidate>
+      <h3>Receive stock</h3>
+      <div className="fields">
+        <label>Receipt lot
+          <select value={lotId} required onChange={(event) => { setLotId(event.target.value); setError(''); setNotice(''); }}>
+            <option value="">Select a lot</option>
+            {stock.lots.map(({ id, name }) => <option key={id} value={id}>{id} · {name}</option>)}
+          </select>
+        </label>
+        <label>Received quantity{lot ? ' (' + lot.unit + ')' : ''}
+          <input required value={raw} inputMode="decimal" maxLength={10} placeholder="0.000"
+            onChange={(event) => { setRaw(event.target.value); setError(''); setNotice(''); }} />
+        </label>
+      </div>
+      {error && <p className="warning" role="alert">{error}</p>}
+      <button type="submit" className="secondary">Add to stock</button>
+      <p role="status" className="muted">{notice}</p>
+    </form>
   );
 }
 
@@ -114,6 +156,7 @@ function App() {
           <section className="panel" aria-labelledby="inventory-heading">
             <div className="panel-header"><p className="kicker">01 / Inventory</p><h2 id="inventory-heading">Stock by lot</h2><p className="muted">Available quantity and the current rate for each lot.</p></div>
             <StockTable lots={stock.lots} />
+            <StockReceiptForm stock={stock} onReceive={setStock} />
           </section>
           <section className="panel" aria-labelledby="draft-heading">
             <div className="panel-header"><p className="kicker">02 / Billing</p><h2 id="draft-heading">Invoice draft</h2><p className="muted">Stock is deducted only after issuing the invoice.</p></div>
