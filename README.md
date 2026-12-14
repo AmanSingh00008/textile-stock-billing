@@ -21,11 +21,12 @@ Open the URL Vite prints. `npm run preview` serves the production build after it
 2. Set the reference to `Sample mill order`. Add 2.5 m from CT-2401 and 0.125 kg from VS-2403.
 3. The draft totals **₹502.50**. Issue the demo invoice. Cotton Twill drops to **125 m** and Viscose Yarn to **43.125 kg**.
 4. Refresh. The deducted balances and invoice TX-0001 remain in the same browser.
-5. Try two lines against CT-2401 whose combined quantity exceeds its balance. The app rejects the invoice without deducting stock.
+5. Receive 4.25 m into the empty Stretch Denim lot (DN-2404). The receipt appears in **Stock receipts**, and DN-2404 becomes selectable in the invoice draft. Issue an invoice for 1.25 m and verify the balance is **3 m**. Refresh to check that the receipt, the invoice and the balance all persist.
+6. Try two lines against CT-2401 whose combined quantity exceeds its balance. The app rejects the invoice without deducting stock.
 
 ## How it works
 
-- `src/stock.js`: Pure quantity validation, grouped lot availability checks, decimal arithmetic in integer thousandths and paise, invoice snapshots, and versioned storage.
+- `src/stock.js`: Pure quantity validation, grouped lot availability checks, decimal arithmetic in integer thousandths and paise, invoice snapshots, lot receipts, and versioned storage.
 - `src/main.jsx`: Accessible React form and lot and invoice views. Finalizing updates inventory and invoice history together; a draft does not reserve stock.
 - `src/stock.test.js`: Node tests for precision, rejection, stock deduction, and persistence.
 
@@ -33,4 +34,4 @@ Each line is rounded half-up to the nearest paise. Invoices retain the unit rate
 
 ### Practice challenge
 
-Add a **Stock received** action for an existing lot. Reuse the decimal parser, update the selected balance without changing past invoice snapshots, and add tests for invalid quantities and multiple receipts. Be ready to explain why the app stores units in thousandths and when a real deployment would need server-side transactions.
+Design a **stock adjustment** workflow for damaged material. Keep adjustments separate from shipments and receipts, require a reason, and prevent an adjustment from making stock negative. Be ready to explain why the app stores units in thousandths and when a real deployment would need server-side transactions.
