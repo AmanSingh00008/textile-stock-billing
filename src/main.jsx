@@ -63,6 +63,18 @@ function StockReceiptForm({ stock, onReceive }) {
   );
 }
 
+function ReceiptHistory({ receipts }) {
+  if (!receipts.length) return <p className="muted empty">No stock receipts yet.</p>;
+  return (
+    <ul className="history">{receipts.map(({ lotId, quantity, unit, receivedAt }, index) => (
+      <li key={index}>
+        <strong>{lotId}</strong> · +{units(quantity)} {unit} · {' '}
+        <time dateTime={new Date(receivedAt).toISOString()}>{new Date(receivedAt).toLocaleString('en-IN')}</time>
+      </li>
+    ))}</ul>
+  );
+}
+
 function InvoiceHistory({ invoices }) {
   return invoices.length ? (
     <ul className="history">{invoices.map((invoice) => (
@@ -200,6 +212,10 @@ function App() {
         <section className="panel" aria-labelledby="history-heading">
           <div className="panel-header"><p className="kicker">03 / Records</p><h2 id="history-heading">Invoice history</h2></div>
           <InvoiceHistory invoices={stock.invoices} />
+        </section>
+        <section className="panel" aria-labelledby="receipt-history-heading">
+          <div className="panel-header"><p className="kicker">04 / Records</p><h2 id="receipt-history-heading">Stock receipts</h2></div>
+          <ReceiptHistory receipts={stock.receipts ?? []} />
         </section>
         <footer>Synthetic data only. This demo stores records in this browser. No payments or tax calculations.</footer>
       </main>
