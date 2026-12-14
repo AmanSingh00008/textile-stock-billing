@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { finalizeInvoice, initialStock, inr, lineSubtotal, parseQuantity, readStock, reviewDraft, saveStock } from './stock.js';
+import { finalizeInvoice, initialStock, inr, lineSubtotal, parseQuantity, readStock, receiveStock, reviewDraft, saveStock } from './stock.js';
 
 const line = (quantity, lotId = 'CT-2401') => ({ lotId, quantity });
 
@@ -48,4 +48,26 @@ test('persists finalized state with invoice counters and falls back on bad stora
   assert.deepEqual(readStock(storage), stock);
   data.set('textile-stock-billing', '{"version":1}');
   assert.equal(readStock(storage), initialStock);
+});
+
+test('receives stock into an empty lot and keeps receipts through later invoices', () => {
+  const billed = finalizeInvoice(initialStock, [line(1000)], 'Before receipt', 0);
+  const received = receiveStock(billed, 'DN-2404', '1.125', 1);
+  const again = receiveStock(received, 'DN-2404', '0.875', 2);
+  assert.equal(again.lots[3].quantity, 2000);
+  assert.equal(billed.lots[3].quantity, 0);
+  assert.equal(again.invoices, billed.invoices);
+  assert.deepEqual(again.receipts.map(({ quantity }) => quantity), [875, 1125]);
+  const next = finalizeInvoice(again, [line(2000, 'DN-2404')], 'After receipt', 3);
+  assert.equal(next.lots[3].quantity, 0);
+  assert.equal(next.receipts, again.receipts);
+});
+
+test('rejects unknown lots and malformed receipts without updating stock', () => {
+  assert.throws(() => receiveStock(initialStock, 'unknown', '1', 0), /Choose a lot/);
+  for (const quantity of ['0', '-1', '2.1234']) {
+    assert.throws(() => receiveStock(initialStock, 'CT-2401', quantity, 0), /positive receipt/);
+  }
+  assert.throws(() => receiveStock(initialStock, 'CT-2401', '1', 'bad'), /Invalid receipt date/);
+  assert.equal(initialStock.receipts.length, 0);
 });

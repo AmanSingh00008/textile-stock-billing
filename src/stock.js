@@ -6,6 +6,7 @@ export const initialStock = {
     { id: 'DN-2404', name: 'Stretch Denim', shade: 'Slate', unit: 'm', quantity: 0, rate: 28100 },
   ],
   invoices: [],
+  receipts: [],
   nextInvoice: 1,
 };
 
@@ -60,9 +61,25 @@ export function finalizeInvoice(stock, draft, reference, issuedAt) {
     reference: title, issuedAt, lines, total,
   };
   return {
+    ...stock,
     nextInvoice: stock.nextInvoice + 1,
     lots: stock.lots.map((lot) => ({ ...lot, quantity: lot.quantity - (used.get(lot.id) ?? 0) })),
     invoices: [invoice, ...stock.invoices],
+  };
+}
+
+export function receiveStock(stock, lotId, rawQuantity, receivedAt) {
+  const lot = stock.lots.find(({ id }) => id === lotId);
+  if (!lot) throw Error('Choose a lot to receive stock.');
+  const quantity = parseQuantity(rawQuantity);
+  if (quantity === null) throw Error('Enter a positive receipt quantity with up to three decimal places.');
+  const available = lot.quantity + quantity;
+  if (!Number.isSafeInteger(available)) throw Error('This receipt exceeds the supported stock balance.');
+  if (!Number.isFinite(new Date(receivedAt).getTime())) throw Error('Invalid receipt date.');
+  return {
+    ...stock,
+    lots: stock.lots.map((entry) => entry.id === lotId ? { ...entry, quantity: available } : entry),
+    receipts: [{ lotId, unit: lot.unit, quantity, receivedAt }, ...(stock.receipts ?? [])],
   };
 }
 
