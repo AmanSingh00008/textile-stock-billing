@@ -71,3 +71,16 @@ test('rejects unknown lots and malformed receipts without updating stock', () =>
   assert.throws(() => receiveStock(initialStock, 'CT-2401', '1', 'bad'), /Invalid receipt date/);
   assert.equal(initialStock.receipts.length, 0);
 });
+
+test('preserves older saved balances and skips malformed receipt records', () => {
+  const stored = (data) => ({ getItem: () => JSON.stringify({ version: 1, data }) });
+  const { receipts, ...legacy } = finalizeInvoice(initialStock, [line(1000)], 'Legacy', 0);
+  const restored = readStock(stored(legacy));
+  assert.deepEqual(restored.receipts, []);
+  assert.equal(restored.lots[0].quantity, 126500);
+  assert.equal(restored.invoices[0].reference, 'Legacy');
+  const received = receiveStock(restored, 'CT-2401', '0.5', 1);
+  assert.deepEqual(readStock(stored(received)), received);
+  const damaged = { ...received, receipts: [null, { lotId: 'CT-2401', quantity: 500, unit: 'm', receivedAt: 1e99 }, ...received.receipts] };
+  assert.deepEqual(readStock(stored(damaged)), received);
+});

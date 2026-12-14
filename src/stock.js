@@ -75,7 +75,7 @@ export function receiveStock(stock, lotId, rawQuantity, receivedAt) {
   if (quantity === null) throw Error('Enter a positive receipt quantity with up to three decimal places.');
   const available = lot.quantity + quantity;
   if (!Number.isSafeInteger(available)) throw Error('This receipt exceeds the supported stock balance.');
-  if (!Number.isFinite(new Date(receivedAt).getTime())) throw Error('Invalid receipt date.');
+  if (!Number.isFinite(receivedAt) || !Number.isFinite(new Date(receivedAt).getTime())) throw Error('Invalid receipt date.');
   return {
     ...stock,
     lots: stock.lots.map((entry) => entry.id === lotId ? { ...entry, quantity: available } : entry),
@@ -87,7 +87,14 @@ export function readStock(storage) {
   try {
     const saved = JSON.parse(storage.getItem(storageKey));
     if (saved?.version === 1 && Array.isArray(saved.data.lots) &&
-        Array.isArray(saved.data.invoices) && Number.isSafeInteger(saved.data.nextInvoice)) return saved.data;
+        Array.isArray(saved.data.invoices) && Number.isSafeInteger(saved.data.nextInvoice)) {
+      const receipts = Array.isArray(saved.data.receipts) ? saved.data.receipts.filter((receipt) =>
+        typeof receipt?.lotId === 'string' && ['m', 'kg'].includes(receipt.unit) &&
+        Number.isSafeInteger(receipt.quantity) && receipt.quantity > 0 &&
+        Number.isFinite(receipt.receivedAt) && Number.isFinite(new Date(receipt.receivedAt).getTime())
+      ) : [];
+      return { ...saved.data, receipts };
+    }
   } catch { /* An unavailable or malformed store starts with demo data. */ }
   return initialStock;
 }
