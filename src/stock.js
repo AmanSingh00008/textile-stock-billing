@@ -57,8 +57,12 @@ export function reviewDraft(lots, draft) {
 }
 
 export function finalizeInvoice(stock, draft, reference, issuedAt) {
-  const title = reference?.trim();
+  const title = typeof reference === 'string' ? reference.trim() : '';
   if (!title || title.length > 60) throw Error('Enter a demo reference of 1–60 characters.');
+  if (!Number.isFinite(issuedAt) || !Number.isFinite(new Date(issuedAt).getTime())) throw Error('Invalid invoice date.');
+  if (!Number.isSafeInteger(stock.nextInvoice) || stock.nextInvoice < 1 || stock.nextInvoice === Number.MAX_SAFE_INTEGER) {
+    throw Error('This invoice sequence cannot be advanced.');
+  }
   const { lines, used, total } = reviewDraft(stock.lots, draft);
   const invoice = {
     id: 'TX-' + String(stock.nextInvoice).padStart(4, '0'),

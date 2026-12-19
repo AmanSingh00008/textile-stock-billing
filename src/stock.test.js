@@ -92,3 +92,13 @@ test('rejects unsafe integer paise at both line and invoice level', () => {
   const lots = [{ ...initialStock.lots[0], quantity: 2000, rate: max }];
   assert.throws(() => reviewDraft(lots, [line(1000), line(1000)]), /invoice exceeds/);
 });
+
+test('rejects unreadable dates and exhausted invoice numbers before issuing', () => {
+  assert.throws(() => finalizeInvoice(initialStock, [line(1000)], 'Demo', Infinity), /invoice date/);
+  assert.throws(() => finalizeInvoice(initialStock, [line(1000)], 'Demo', 9e15), /invoice date/);
+  for (const nextInvoice of [-1, 0, Number.MAX_SAFE_INTEGER]) {
+    assert.throws(() => finalizeInvoice({ ...initialStock, nextInvoice }, [line(1000)], 'Demo', 0), /sequence/);
+  }
+  assert.throws(() => finalizeInvoice(initialStock, [line(1000)], 42, 0), /reference/);
+  assert.equal(initialStock.invoices.length, 0);
+});
