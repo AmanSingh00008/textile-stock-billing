@@ -84,3 +84,11 @@ test('preserves older saved balances and skips malformed receipt records', () =>
   const damaged = { ...received, receipts: [null, { lotId: 'CT-2401', quantity: 500, unit: 'm', receivedAt: 1e99 }, ...received.receipts] };
   assert.deepEqual(readStock(stored(damaged)), received);
 });
+
+test('rejects unsafe integer paise at both line and invoice level', () => {
+  const max = Number.MAX_SAFE_INTEGER;
+  assert.equal(lineSubtotal(1000, max), max);
+  assert.throws(() => lineSubtotal(1001, max), /line exceeds/);
+  const lots = [{ ...initialStock.lots[0], quantity: 2000, rate: max }];
+  assert.throws(() => reviewDraft(lots, [line(1000), line(1000)]), /invoice exceeds/);
+});

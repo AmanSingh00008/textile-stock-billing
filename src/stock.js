@@ -21,7 +21,9 @@ export function parseQuantity(text) {
 
 export function lineSubtotal(quantity, rate) {
   // Multiply in integer units, rounding half up to the nearest paise per line.
-  return Number((BigInt(quantity) * BigInt(rate) + 500n) / 1000n);
+  const paise = (BigInt(quantity) * BigInt(rate) + 500n) / 1000n;
+  if (paise > BigInt(Number.MAX_SAFE_INTEGER)) throw Error('This line exceeds the supported billing amount.');
+  return Number(paise);
 }
 
 const formatter = new Intl.NumberFormat('en-IN');
@@ -49,7 +51,9 @@ export function reviewDraft(lots, draft) {
     if (subtotal <= 0) throw Error('Line ' + (index + 1) + ': quantity is too small to bill one paise.');
     return { lotId, name: lot.name, shade: lot.shade, unit: lot.unit, rate: lot.rate, quantity, subtotal };
   });
-  return { lines, used, total: lines.reduce((sum, line) => sum + line.subtotal, 0) };
+  const total = lines.reduce((sum, line) => sum + line.subtotal, 0);
+  if (!Number.isSafeInteger(total)) throw Error('This invoice exceeds the supported billing amount.');
+  return { lines, used, total };
 }
 
 export function finalizeInvoice(stock, draft, reference, issuedAt) {
