@@ -1,14 +1,22 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { finalizeInvoice, inr, initialStock, parseQuantity, readStock, receiveStock, reviewDraft, saveStock, units } from './stock.js';
+import * as records from './records.js';
 import './styles.css';
 
 function StockTable({ lots }) {
+  const [query, setQuery] = useState('');
+  const shownLots = records.searchLots(lots, query);
   return (
+    <>
+      <div className="record-filter">
+        <label>Find stock <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Lot ID, material or shade" /></label>
+        <p className="muted" role="status">{shownLots.length ? `${shownLots.length} of ${lots.length} lots shown.` : 'No lots match this search.'}</p>
+      </div>
     <div className="table-scroll" role="region" aria-label="Inventory table" tabIndex={0}>
       <table>
         <thead><tr><th scope="col">Lot ID</th><th scope="col">Material</th><th scope="col">Available</th><th scope="col">Rate / unit</th></tr></thead>
-        <tbody>{lots.map((lot) => (
+        <tbody>{shownLots.map((lot) => (
           <tr key={lot.id}>
             <th scope="row"><span className="lot-id">{lot.id}</span></th>
             <td><strong>{lot.name}</strong><span className="shade">{lot.shade}</span></td>
@@ -18,6 +26,7 @@ function StockTable({ lots }) {
         ))}</tbody>
       </table>
     </div>
+    </>
   );
 }
 
