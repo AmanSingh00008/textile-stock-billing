@@ -103,7 +103,7 @@ function InvoiceHistory({ invoices }) {
     <>
       <div className="record-filter">
         <label>Find an invoice <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Invoice ID, reference or billed lot" /></label>
-        <p className="muted" role="status">{shownInvoices.length ? `${shownInvoices.length} invoices shown.` : 'No invoices match this search.'}</p>
+        <p className="muted" role="status">{shownInvoices.length ? `${shownInvoices.length} invoices shown · ${inr(records.invoiceTotal(shownInvoices))} billed.` : 'No invoices match this search.'}</p>
       </div>
     <ul className="history">{shownInvoices.map((invoice) => (
       <li key={invoice.id}>
@@ -190,7 +190,7 @@ function App() {
         <section className="metrics" aria-label="Workflow overview">
           <div><span>Lots in stock</span><strong>{stock.lots.filter((lot) => lot.quantity > 0).length}</strong></div>
           <div><span>Invoices issued</span><strong>{stock.invoices.length}</strong></div>
-          <div><span>Total billed</span><strong>{inr(stock.invoices.reduce((sum, invoice) => sum + BigInt(invoice.total), 0n))}</strong></div>
+          <div><span>Total billed</span><strong>{inr(records.invoiceTotal(stock.invoices))}</strong></div>
         </section>
 
         <div className="work-grid">

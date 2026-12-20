@@ -16,3 +16,7 @@ export function searchInvoices(invoices, query) {
 export function filterReceipts(receipts, lotId) {
   return lotId ? receipts.filter((receipt) => receipt.lotId === lotId) : receipts;
 }
+
+export function invoiceTotal(invoices) {
+  return invoices.reduce((sum, { total }) => sum + BigInt(total), 0n);
+}

@@ -23,3 +23,8 @@ test('receipt lot filter keeps history order and uses exact lot IDs', () => {
   assert.equal(records.filterReceipts(stock.receipts, 'VS-2403')[0].quantity, 125);
   assert.deepEqual(records.filterReceipts(stock.receipts, 'VS-24'), []);
 });
+
+test('invoice subtotal keeps exact paise beyond the safe integer range', () => {
+  assert.equal(records.invoiceTotal([]), 0n);
+  assert.equal(records.invoiceTotal([{ total: Number.MAX_SAFE_INTEGER }, { total: 2 }]), 9007199254740993n);
+});
