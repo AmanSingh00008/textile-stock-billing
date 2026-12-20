@@ -85,8 +85,16 @@ function ReceiptHistory({ receipts }) {
 }
 
 function InvoiceHistory({ invoices }) {
-  return invoices.length ? (
-    <ul className="history">{invoices.map((invoice) => (
+  const [query, setQuery] = useState('');
+  const shownInvoices = records.searchInvoices(invoices, query);
+  if (!invoices.length) return <p className="muted empty">No invoices yet. Issue one from the draft to see it here.</p>;
+  return (
+    <>
+      <div className="record-filter">
+        <label>Find an invoice <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Invoice ID, reference or billed lot" /></label>
+        <p className="muted" role="status">{shownInvoices.length ? `${shownInvoices.length} invoices shown.` : 'No invoices match this search.'}</p>
+      </div>
+    <ul className="history">{shownInvoices.map((invoice) => (
       <li key={invoice.id}>
         <details>
           <summary>{invoice.id} · {invoice.reference} · {inr(invoice.total)}</summary>
@@ -97,7 +105,8 @@ function InvoiceHistory({ invoices }) {
         </details>
       </li>
     ))}</ul>
-  ) : <p className="muted empty">No invoices yet. Issue one from the draft to see it here.</p>;
+    </>
+  );
 }
 
 function App() {

@@ -8,3 +8,10 @@ test('stock query matches words across material, shade and lot ID', () => {
   assert.deepEqual(records.searchLots(initialStock.lots, 'indigo denim'), []);
   assert.deepEqual(records.searchLots(initialStock.lots, ''), initialStock.lots);
 });
+
+test('invoice query matches reference, invoice number and billed lot', () => {
+  const stock = finalizeInvoice(initialStock, [{ lotId: 'CT-2401', quantity: 1000 }], 'Mill Order', 0);
+  assert.equal(records.searchInvoices(stock.invoices, 'mill ct-2401').length, 1);
+  assert.equal(records.searchInvoices(stock.invoices, 'tx-0001').length, 1);
+  assert.equal(records.searchInvoices(stock.invoices, 'denim').length, 0);
+});

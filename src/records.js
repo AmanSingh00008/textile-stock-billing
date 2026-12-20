@@ -6,3 +6,9 @@ export function matchesSearch(query, values) {
 export function searchLots(lots, query) {
   return lots.filter(({ id, name, shade }) => matchesSearch(query, [id, name, shade]));
 }
+
+export function searchInvoices(invoices, query) {
+  return invoices.filter(({ id, reference, lines }) =>
+    matchesSearch(query, [id, reference]) || lines.some(({ lotId, name, shade }) =>
+      matchesSearch(query, [id, reference, lotId, name, shade])));
+}
