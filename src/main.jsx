@@ -72,15 +72,26 @@ function StockReceiptForm({ stock, onReceive }) {
   );
 }
 
-function ReceiptHistory({ receipts }) {
+function ReceiptHistory({ receipts, lots }) {
+  const [selectedLot, setSelectedLot] = useState('');
+  const shownReceipts = records.filterReceipts(receipts, selectedLot);
   if (!receipts.length) return <p className="muted empty">No stock receipts yet.</p>;
   return (
-    <ul className="history">{receipts.map(({ lotId, quantity, unit, receivedAt }, index) => (
+    <>
+      <div className="record-filter">
+        <label>Receipts by lot <select value={selectedLot} onChange={(event) => setSelectedLot(event.target.value)}>
+          <option value="">All lots</option>
+          {lots.map(({ id, name }) => <option key={id} value={id}>{id} · {name}</option>)}
+        </select></label>
+        <p className="muted" role="status">{shownReceipts.length ? `${shownReceipts.length} receipts shown.` : 'No receipts for this lot.'}</p>
+      </div>
+    <ul className="history">{shownReceipts.map(({ lotId, quantity, unit, receivedAt }, index) => (
       <li key={index}>
         <strong>{lotId}</strong> · +{units(quantity)} {unit} · {' '}
         <time dateTime={new Date(receivedAt).toISOString()}>{new Date(receivedAt).toLocaleString('en-IN')}</time>
       </li>
     ))}</ul>
+    </>
   );
 }
 
@@ -233,7 +244,7 @@ function App() {
         </section>
         <section className="panel" aria-labelledby="receipt-history-heading">
           <div className="panel-header"><p className="kicker">04 / Records</p><h2 id="receipt-history-heading">Stock receipts</h2></div>
-          <ReceiptHistory receipts={stock.receipts ?? []} />
+          <ReceiptHistory receipts={stock.receipts ?? []} lots={stock.lots} />
         </section>
         <footer>Synthetic data only. This demo stores records in this browser. No payments or tax calculations.</footer>
       </main>

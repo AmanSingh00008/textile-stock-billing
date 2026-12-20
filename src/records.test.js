@@ -15,3 +15,11 @@ test('invoice query matches reference, invoice number and billed lot', () => {
   assert.equal(records.searchInvoices(stock.invoices, 'tx-0001').length, 1);
   assert.equal(records.searchInvoices(stock.invoices, 'denim').length, 0);
 });
+
+test('receipt lot filter keeps history order and uses exact lot IDs', () => {
+  const first = receiveStock(initialStock, 'CT-2401', '1', 0);
+  const stock = receiveStock(first, 'VS-2403', '0.125', 1);
+  assert.deepEqual(records.filterReceipts(stock.receipts, '').map(r => r.lotId), ['VS-2403', 'CT-2401']);
+  assert.equal(records.filterReceipts(stock.receipts, 'VS-2403')[0].quantity, 125);
+  assert.deepEqual(records.filterReceipts(stock.receipts, 'VS-24'), []);
+});

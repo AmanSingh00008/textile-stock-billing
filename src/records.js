@@ -12,3 +12,7 @@ export function searchInvoices(invoices, query) {
     matchesSearch(query, [id, reference]) || lines.some(({ lotId, name, shade }) =>
       matchesSearch(query, [id, reference, lotId, name, shade])));
 }
+
+export function filterReceipts(receipts, lotId) {
+  return lotId ? receipts.filter((receipt) => receipt.lotId === lotId) : receipts;
+}
