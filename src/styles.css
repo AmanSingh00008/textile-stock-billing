@@ -69,3 +69,6 @@ legend { font-size: .75rem; font-weight: 700; color: #385746; padding-inline: .3
 
 .record-filter { padding: 0 1.1rem .75rem; }
 .record-filter p { margin: .3rem 0 0; }
+
+.availability-filter { display: flex; align-items: center; margin-top: .5rem; }
+.availability-filter input { width: auto; }

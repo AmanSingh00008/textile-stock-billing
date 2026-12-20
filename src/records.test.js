@@ -28,3 +28,11 @@ test('invoice subtotal keeps exact paise beyond the safe integer range', () => {
   assert.equal(records.invoiceTotal([]), 0n);
   assert.equal(records.invoiceTotal([{ total: Number.MAX_SAFE_INTEGER }, { total: 2 }]), 9007199254740993n);
 });
+
+test('the out-of-stock view updates when a lot receives material', () => {
+  const empty = records.prioritizeLots(initialStock.lots, true);
+  assert.deepEqual(empty.map(lot => lot.id), ['DN-2404']);
+  assert.deepEqual(records.prioritizeLots(initialStock.lots, false), initialStock.lots);
+  const stocked = receiveStock(initialStock, 'DN-2404', '1.25', 0);
+  assert.deepEqual(records.prioritizeLots(stocked.lots, true), []);
+});

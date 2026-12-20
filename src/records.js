@@ -20,3 +20,7 @@ export function filterReceipts(receipts, lotId) {
 export function invoiceTotal(invoices) {
   return invoices.reduce((sum, { total }) => sum + BigInt(total), 0n);
 }
+
+export function prioritizeLots(lots, needsReorder) {
+  return needsReorder ? lots.filter(({ quantity }) => quantity === 0) : lots;
+}
