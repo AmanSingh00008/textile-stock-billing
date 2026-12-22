@@ -36,3 +36,9 @@ test('the out-of-stock view updates when a lot receives material', () => {
   const stocked = receiveStock(initialStock, 'DN-2404', '1.25', 0);
   assert.deepEqual(records.prioritizeLots(stocked.lots, true), []);
 });
+
+test('unit filter keeps metre and kilogram stock separate', () => {
+  assert.deepEqual(records.filterUnit(initialStock.lots, 'kg').map(lot => lot.id), ['VS-2403']);
+  assert.equal(records.filterUnit(initialStock.lots, 'm').length, 3);
+  assert.deepEqual(records.filterUnit(initialStock.lots, ''), initialStock.lots);
+});

@@ -6,12 +6,14 @@ import './styles.css';
 
 function StockTable({ lots }) {
   const [query, setQuery] = useState('');
+  const [unit, setUnit] = useState('');
   const [outOfStock, setOutOfStock] = useState(false);
-  const shownLots = records.prioritizeLots(records.searchLots(lots, query), outOfStock);
+  const shownLots = records.prioritizeLots(records.filterUnit(records.searchLots(lots, query), unit), outOfStock);
   return (
     <>
       <div className="record-filter">
         <label>Find stock <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Lot ID, material or shade" /></label>
+        <label>Unit <select value={unit} onChange={event => setUnit(event.target.value)}><option value="">All units</option><option value="m">Metres</option><option value="kg">Kilograms</option></select></label>
         <label className="availability-filter"><input type="checkbox" checked={outOfStock} onChange={(event) => setOutOfStock(event.target.checked)} /> Out of stock only</label>
         <p className="muted" role="status">{shownLots.length ? `${shownLots.length} of ${lots.length} lots shown.` : 'No lots match these filters.'}</p>
       </div>

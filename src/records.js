@@ -24,3 +24,7 @@ export function invoiceTotal(invoices) {
 export function prioritizeLots(lots, needsReorder) {
   return needsReorder ? lots.filter(({ quantity }) => quantity === 0) : lots;
 }
+
+export function filterUnit(lots, unit) {
+  return unit ? lots.filter(lot => lot.unit === unit) : lots;
+}
