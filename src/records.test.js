@@ -60,3 +60,6 @@ test('inventory sort puts empty lots first without mutating records', () => {
   assert.equal(records.sortLots(initialStock.lots,'name')[0].id,'CT-2401');
   assert.equal(initialStock.lots[0].id,'CT-2401');
 });
+test('receipt summary preserves fractional metres and kilograms separately', () => {
+  assert.deepEqual(records.receiptTotals([{unit:'m',quantity:1125},{unit:'kg',quantity:125},{unit:'m',quantity:875}]),{m:2000n,kg:125n});
+});

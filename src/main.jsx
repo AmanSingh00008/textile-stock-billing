@@ -94,6 +94,7 @@ function ReceiptHistory({ receipts, lots }) {
         </select></label>
         <label>Received from (UTC) <input type="date" value={from} max={to || undefined} onChange={event => setFrom(event.target.value)} /></label>
         <label>Received through (UTC) <input type="date" value={to} min={from || undefined} onChange={event => setTo(event.target.value)} /></label>
+        <p className="muted">Visible receipts: {units(records.receiptTotals(shownReceipts).m)} m · {units(records.receiptTotals(shownReceipts).kg)} kg</p>
         <p className="muted" role="status">{shownReceipts.length ? `${shownReceipts.length} receipts shown.` : 'No receipts for this lot.'}</p>
       </div>
     <ul className="history">{shownReceipts.map(({ lotId, quantity, unit, receivedAt }, index) => (

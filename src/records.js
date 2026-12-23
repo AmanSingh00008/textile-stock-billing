@@ -46,3 +46,9 @@ export function sortLots(lots, sort) {
   if (sort === 'stock') return [...lots].sort((a,b) => Number(a.quantity > 0) - Number(b.quantity > 0) || compare(a,b));
   return lots;
 }
+export function receiptTotals(receipts) {
+  return receipts.reduce((totals, receipt) => {
+    totals[receipt.unit] = (totals[receipt.unit] ?? 0n) + BigInt(receipt.quantity);
+    return totals;
+  }, {m: 0n, kg: 0n});
+}
