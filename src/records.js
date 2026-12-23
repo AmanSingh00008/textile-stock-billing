@@ -53,7 +53,7 @@ export function receiptTotals(receipts) {
 }
 export function csvCell(value) {
   const raw = String(value ?? '');
-  const safe = /^\s*[=+@-]|^[\t\r\n]/.test(raw) ? "'" + raw : raw;
+  const safe = /^\s*[=+@-]|^[\t\r\n]/.test(raw.normalize('NFKC')) ? "'" + raw : raw;
   return '"' + safe.replaceAll('"', '""') + '"';
 }
 export function invoiceCsv(invoices) {

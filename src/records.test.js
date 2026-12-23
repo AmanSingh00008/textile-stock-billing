@@ -79,3 +79,8 @@ test('invoice search can combine words from different billed lines', () => {
   assert.equal(records.searchInvoices(issued.invoices,'indigo yarn').length,1);
   assert.equal(records.searchInvoices(issued.invoices,'indigo nonexistent').length,0);
 });
+
+test('CSV neutralizes fullwidth formula operators without changing original text', () => {
+  for (const value of ['＝SUM(1,2)','＋42','＠cmd','－42']) assert.ok(records.csvCell(value).startsWith('"\''));
+  assert.equal(records.csvCell('material ＋ blend'),'"material ＋ blend"');
+});
