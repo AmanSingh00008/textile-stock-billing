@@ -102,12 +102,16 @@ function ReceiptHistory({ receipts, lots }) {
 
 function InvoiceHistory({ invoices }) {
   const [query, setQuery] = useState('');
-  const shownInvoices = records.searchInvoices(invoices, query);
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const shownInvoices = records.filterByDate(records.searchInvoices(invoices, query), 'issuedAt', from, to);
   if (!invoices.length) return <p className="muted empty">No invoices yet. Issue one from the draft to see it here.</p>;
   return (
     <>
       <div className="record-filter">
         <label>Find an invoice <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Invoice ID, reference or billed lot" /></label>
+        <label>Issued from (UTC) <input type="date" value={from} max={to || undefined} onChange={event => setFrom(event.target.value)} /></label>
+        <label>Issued through (UTC) <input type="date" min={from || undefined} value={to} onChange={event => setTo(event.target.value)} /></label>
         <p className="muted" role="status">{shownInvoices.length ? `${shownInvoices.length} invoices shown · ${inr(records.invoiceTotal(shownInvoices))} billed.` : 'No invoices match this search.'}</p>
       </div>
     <ul className="history">{shownInvoices.map((invoice) => (

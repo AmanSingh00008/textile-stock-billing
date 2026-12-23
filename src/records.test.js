@@ -46,3 +46,8 @@ test('visible stock totals do not mix measurement units', () => {
   assert.deepEqual(records.stockByUnit(initialStock.lots), {m: 211000n, kg: 43250n});
   assert.deepEqual(records.stockByUnit([]), {m: 0n, kg: 0n});
 });
+test('invoice dates use inclusive UTC boundaries', () => {
+  const entries = [{issuedAt:Date.parse('2026-12-21T23:59:59Z')},{issuedAt:Date.parse('2026-12-22T23:59:59Z')},{issuedAt:Date.parse('2026-12-23T00:00:00Z')}];
+  assert.deepEqual(records.filterByDate(entries,'issuedAt','2026-12-22','2026-12-22'),[entries[1]]);
+  assert.deepEqual(records.filterByDate(entries,'issuedAt','','2026-12-22'),entries.slice(0,2));
+});

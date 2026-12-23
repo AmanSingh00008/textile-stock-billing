@@ -34,3 +34,9 @@ export function stockByUnit(lots) {
     return totals;
   }, { m: 0n, kg: 0n });
 }
+export function filterByDate(records, key, from, to) {
+  return records.filter(record => {
+    const day = new Date(record[key]).toISOString().slice(0, 10);
+    return (!from || day >= from) && (!to || day <= to);
+  });
+}
