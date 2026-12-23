@@ -55,3 +55,8 @@ test('receipt date filtering combines with the selected lot', () => {
   const entries = [{lotId:'A',receivedAt:0},{lotId:'B',receivedAt:0},{lotId:'A',receivedAt:86400000}];
   assert.deepEqual(records.filterByDate(records.filterReceipts(entries,'A'),'receivedAt','1970-01-02',''),[entries[2]]);
 });
+test('inventory sort puts empty lots first without mutating records', () => {
+  assert.equal(records.sortLots(initialStock.lots,'stock')[0].id,'DN-2404');
+  assert.equal(records.sortLots(initialStock.lots,'name')[0].id,'CT-2401');
+  assert.equal(initialStock.lots[0].id,'CT-2401');
+});
