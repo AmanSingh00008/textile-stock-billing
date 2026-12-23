@@ -68,3 +68,7 @@ export function downloadCsv(name, content) {
   link.href = url; link.download = name; document.body.append(link); link.click(); link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+export function receiptCsv(receipts) {
+  const rows = [['Lot','Unit','Quantity (thousandths)','Received UTC'], ...receipts.map(receipt => [receipt.lotId, receipt.unit, receipt.quantity, new Date(receipt.receivedAt).toISOString()])];
+  return rows.map(row => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
+}

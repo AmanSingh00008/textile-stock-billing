@@ -70,3 +70,7 @@ test('invoice CSV exports exact amounts and protects formula-looking reference',
   assert.match(csv, /"125","18500","2313"/);
   assert.equal(csv.split('\r\n').length,3);
 });
+test('receipt CSV preserves exact quantities and escapes identifiers', () => {
+  const csv=records.receiptCsv([{lotId:'=LOT',unit:'kg',quantity:125,receivedAt:0}]);
+  assert.match(csv, /"'=LOT","kg","125","1970-01-01T00:00:00.000Z"/);
+});
