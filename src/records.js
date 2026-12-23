@@ -52,3 +52,19 @@ export function receiptTotals(receipts) {
     return totals;
   }, {m: 0n, kg: 0n});
 }
+export function csvCell(value) {
+  const raw = String(value ?? '');
+  const safe = /^\s*[=+@-]|^[\t\r\n]/.test(raw) ? "'" + raw : raw;
+  return '"' + safe.replaceAll('"', '""') + '"';
+}
+export function invoiceCsv(invoices) {
+  const rows = [['Invoice', 'Reference', 'Issued UTC', 'Lot', 'Material', 'Shade', 'Unit', 'Quantity (thousandths)', 'Rate (paise)', 'Subtotal (paise)']];
+  for (const inv of invoices) for (const line of inv.lines) rows.push([inv.id, inv.reference, new Date(inv.issuedAt).toISOString(), line.lotId, line.name, line.shade, line.unit, line.quantity, line.rate, line.subtotal]);
+  return rows.map(row => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
+}
+export function downloadCsv(name, content) {
+  const url = URL.createObjectURL(new Blob([content], {type:'text/csv;charset=utf-8'}));
+  const link = document.createElement('a');
+  link.href = url; link.download = name; document.body.append(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

@@ -63,3 +63,10 @@ test('inventory sort puts empty lots first without mutating records', () => {
 test('receipt summary preserves fractional metres and kilograms separately', () => {
   assert.deepEqual(records.receiptTotals([{unit:'m',quantity:1125},{unit:'kg',quantity:125},{unit:'m',quantity:875}]),{m:2000n,kg:125n});
 });
+test('invoice CSV exports exact amounts and protects formula-looking reference', () => {
+  const stock = finalizeInvoice(initialStock.lots ? initialStock : {}, [{lotId:'CT-2401',quantity:125}], '=1+1', 0);
+  const csv = records.invoiceCsv(stock.invoices);
+  assert.match(csv, /"'=1\+1"/);
+  assert.match(csv, /"125","18500","2313"/);
+  assert.equal(csv.split('\r\n').length,3);
+});

@@ -119,6 +119,7 @@ function InvoiceHistory({ invoices }) {
         <label>Find an invoice <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Invoice ID, reference or billed lot" /></label>
         <label>Issued from (UTC) <input type="date" value={from} max={to || undefined} onChange={event => setFrom(event.target.value)} /></label>
         <label>Issued through (UTC) <input type="date" min={from || undefined} value={to} onChange={event => setTo(event.target.value)} /></label>
+        <button type="button" className="secondary" disabled={!shownInvoices.length} onClick={() => records.downloadCsv('demo-invoices.csv', records.invoiceCsv(shownInvoices))}>Download visible invoice lines (CSV)</button>
         <p className="muted" role="status">{shownInvoices.length ? `${shownInvoices.length} invoices shown · ${inr(records.invoiceTotal(shownInvoices))} billed.` : 'No invoices match this search.'}</p>
       </div>
     <ul className="history">{shownInvoices.map((invoice) => (
