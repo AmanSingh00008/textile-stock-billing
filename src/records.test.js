@@ -51,3 +51,7 @@ test('invoice dates use inclusive UTC boundaries', () => {
   assert.deepEqual(records.filterByDate(entries,'issuedAt','2026-12-22','2026-12-22'),[entries[1]]);
   assert.deepEqual(records.filterByDate(entries,'issuedAt','','2026-12-22'),entries.slice(0,2));
 });
+test('receipt date filtering combines with the selected lot', () => {
+  const entries = [{lotId:'A',receivedAt:0},{lotId:'B',receivedAt:0},{lotId:'A',receivedAt:86400000}];
+  assert.deepEqual(records.filterByDate(records.filterReceipts(entries,'A'),'receivedAt','1970-01-02',''),[entries[2]]);
+});

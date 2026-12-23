@@ -79,7 +79,9 @@ function StockReceiptForm({ stock, onReceive }) {
 
 function ReceiptHistory({ receipts, lots }) {
   const [selectedLot, setSelectedLot] = useState('');
-  const shownReceipts = records.filterReceipts(receipts, selectedLot);
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const shownReceipts = records.filterByDate(records.filterReceipts(receipts, selectedLot), 'receivedAt', from, to);
   if (!receipts.length) return <p className="muted empty">No stock receipts yet.</p>;
   return (
     <>
@@ -88,6 +90,8 @@ function ReceiptHistory({ receipts, lots }) {
           <option value="">All lots</option>
           {lots.map(({ id, name }) => <option key={id} value={id}>{id} · {name}</option>)}
         </select></label>
+        <label>Received from (UTC) <input type="date" value={from} max={to || undefined} onChange={event => setFrom(event.target.value)} /></label>
+        <label>Received through (UTC) <input type="date" value={to} min={from || undefined} onChange={event => setTo(event.target.value)} /></label>
         <p className="muted" role="status">{shownReceipts.length ? `${shownReceipts.length} receipts shown.` : 'No receipts for this lot.'}</p>
       </div>
     <ul className="history">{shownReceipts.map(({ lotId, quantity, unit, receivedAt }, index) => (
