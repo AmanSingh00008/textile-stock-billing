@@ -74,3 +74,8 @@ test('receipt CSV preserves exact quantities and escapes identifiers', () => {
   const csv=records.receiptCsv([{lotId:'=LOT',unit:'kg',quantity:125,receivedAt:0}]);
   assert.match(csv, /"'=LOT","kg","125","1970-01-01T00:00:00.000Z"/);
 });
+test('invoice search can combine words from different billed lines', () => {
+  const issued = finalizeInvoice(initialStock, [{lotId:'CT-2401',quantity:1000},{lotId:'VS-2403',quantity:1000}], 'Demo', 0);
+  assert.equal(records.searchInvoices(issued.invoices,'indigo yarn').length,1);
+  assert.equal(records.searchInvoices(issued.invoices,'indigo nonexistent').length,0);
+});

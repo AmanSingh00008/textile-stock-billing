@@ -9,8 +9,7 @@ export function searchLots(lots, query) {
 
 export function searchInvoices(invoices, query) {
   return invoices.filter(({ id, reference, lines }) =>
-    matchesSearch(query, [id, reference]) || lines.some(({ lotId, name, shade }) =>
-      matchesSearch(query, [id, reference, lotId, name, shade])));
+    matchesSearch(query, [id, reference, ...lines.flatMap(({ lotId, name, shade }) => [lotId, name, shade])]));
 }
 
 export function filterReceipts(receipts, lotId) {
