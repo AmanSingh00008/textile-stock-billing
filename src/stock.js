@@ -33,8 +33,8 @@ export function inr(paise) {
 }
 
 export function units(quantity) {
-  const fraction = String(quantity % 1000).padStart(3, '0').replace(/0+$/, '');
-  return formatter.format(Math.floor(quantity / 1000)) + (fraction ? '.' + fraction : '');
+  const fraction = String(BigInt(quantity) % 1000n).padStart(3, '0').replace(/0+$/, '');
+  return formatter.format(BigInt(quantity) / 1000n) + (fraction ? '.' + fraction : '');
 }
 
 export function reviewDraft(lots, draft) {

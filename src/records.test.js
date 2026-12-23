@@ -42,3 +42,7 @@ test('unit filter keeps metre and kilogram stock separate', () => {
   assert.equal(records.filterUnit(initialStock.lots, 'm').length, 3);
   assert.deepEqual(records.filterUnit(initialStock.lots, ''), initialStock.lots);
 });
+test('visible stock totals do not mix measurement units', () => {
+  assert.deepEqual(records.stockByUnit(initialStock.lots), {m: 211000n, kg: 43250n});
+  assert.deepEqual(records.stockByUnit([]), {m: 0n, kg: 0n});
+});

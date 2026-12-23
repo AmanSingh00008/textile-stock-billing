@@ -15,6 +15,7 @@ function StockTable({ lots }) {
         <label>Find stock <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Lot ID, material or shade" /></label>
         <label>Unit <select value={unit} onChange={event => setUnit(event.target.value)}><option value="">All units</option><option value="m">Metres</option><option value="kg">Kilograms</option></select></label>
         <label className="availability-filter"><input type="checkbox" checked={outOfStock} onChange={(event) => setOutOfStock(event.target.checked)} /> Out of stock only</label>
+        <p className="muted">Visible balance: {units(records.stockByUnit(shownLots).m)} m · {units(records.stockByUnit(shownLots).kg)} kg</p>
         <p className="muted" role="status">{shownLots.length ? `${shownLots.length} of ${lots.length} lots shown.` : 'No lots match these filters.'}</p>
       </div>
     <div className="table-scroll" role="region" aria-label="Inventory table" tabIndex={0}>

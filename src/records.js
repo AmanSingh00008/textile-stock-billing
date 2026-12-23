@@ -28,3 +28,9 @@ export function prioritizeLots(lots, needsReorder) {
 export function filterUnit(lots, unit) {
   return unit ? lots.filter(lot => lot.unit === unit) : lots;
 }
+export function stockByUnit(lots) {
+  return lots.reduce((totals, lot) => {
+    totals[lot.unit] = (totals[lot.unit] ?? 0n) + BigInt(lot.quantity);
+    return totals;
+  }, { m: 0n, kg: 0n });
+}
