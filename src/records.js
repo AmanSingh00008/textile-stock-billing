@@ -35,7 +35,9 @@ export function stockByUnit(lots) {
 }
 export function filterByDate(records, key, from, to) {
   return records.filter(record => {
-    const day = new Date(record[key]).toISOString().slice(0, 10);
+    const timestamp = record[key];
+    if (!Number.isFinite(timestamp) || !Number.isFinite(new Date(timestamp).getTime())) return false;
+    const day = new Date(timestamp).toISOString().slice(0, 10);
     return (!from || day >= from) && (!to || day <= to);
   });
 }

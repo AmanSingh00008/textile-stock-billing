@@ -84,3 +84,8 @@ test('CSV neutralizes fullwidth formula operators without changing original text
   for (const value of ['＝SUM(1,2)','＋42','＠cmd','－42']) assert.ok(records.csvCell(value).startsWith('"\''));
   assert.equal(records.csvCell('material ＋ blend'),'"material ＋ blend"');
 });
+
+test('invalid timestamps are excluded without crashing record filters', () => {
+  const rows = [{at:0},{at:NaN},{at:9e15},{at:null}];
+  assert.deepEqual(records.filterByDate(rows,'at','',''),[{at:0}]);
+});
