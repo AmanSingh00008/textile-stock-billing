@@ -91,3 +91,5 @@ test('invalid timestamps are excluded without crashing record filters', () => {
 });
 
 test('search normalizes equivalent Unicode and width forms',()=>{assert.equal(records.matchesSearch('ｌｏｔ café',['LOT','cafe\u0301']),true);assert.equal(records.matchesSearch('other',['LOT']),false)});
+
+test('stock valuation rounds each lot to paise without floating point or mixing units',()=>{assert.equal(records.stockValue([{quantity:1,rate:18500},{quantity:1250,rate:24550}]),30707n);assert.equal(records.stockValue([]),0n)});
