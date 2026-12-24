@@ -86,3 +86,9 @@ export function stockCsv(lots) {
 export function sortByRecordDate(records, key, oldest = false) {
   return [...records].sort((a,b) => (oldest ? 1 : -1) * (a[key] - b[key]));
 }
+
+export function billedQuantities(invoices) {
+  return invoices.flatMap(invoice => invoice.lines).reduce((totals,line)=>{
+    totals[line.unit]=(totals[line.unit]??0n)+BigInt(line.quantity);return totals;
+  }, { m:0n, kg:0n });
+}

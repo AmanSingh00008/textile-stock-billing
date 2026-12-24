@@ -127,6 +127,7 @@ function InvoiceHistory({ invoices }) {
         <label>Issued through (UTC) <input type="date" min={from || undefined} value={to} onChange={event => setTo(event.target.value)} /></label>
         <label className="availability-filter"><input type="checkbox" checked={oldest} onChange={event=>setOldest(event.target.checked)} /> Oldest first</label>
         <button type="button" className="secondary" disabled={!shownInvoices.length} onClick={() => records.downloadCsv('demo-invoices.csv', records.invoiceCsv(shownInvoices))}>Download visible invoice lines (CSV)</button>
+        <p className="muted">Visible billed quantities: {units(records.billedQuantities(shownInvoices).m)} m · {units(records.billedQuantities(shownInvoices).kg)} kg</p>
         <p className="muted" role="status">{shownInvoices.length ? `${shownInvoices.length} invoices shown · ${inr(records.invoiceTotal(shownInvoices))} billed.` : 'No invoices match this search.'}</p>
       </div>
     <ul className="history">{shownInvoices.map((invoice) => (

@@ -97,3 +97,5 @@ test('stock valuation rounds each lot to paise without floating point or mixing 
 test('stock CSV preserves units, zero balances and escapes fields',()=>{const result=records.stockCsv([{id:'LOT',name:'=formula',shade:'Blue, white',unit:'m',quantity:0,rate:125}]);assert.ok(result.includes('"LOT","\'=formula","Blue, white","m","0","125"'));});
 
 test('record dates sort in either direction without changing history',()=>{const rows=[{at:2},{at:1},{at:3}];assert.deepEqual(records.sortByRecordDate(rows,'at',true).map(r=>r.at),[1,2,3]);assert.deepEqual(records.sortByRecordDate(rows,'at').map(r=>r.at),[3,2,1]);assert.equal(rows[0].at,2)});
+
+test('billed quantity totals retain units and account for repeated lines',()=>{assert.deepEqual(records.billedQuantities([{lines:[{unit:'m',quantity:5},{unit:'kg',quantity:7},{unit:'m',quantity:3}]}]),{m:8n,kg:7n});assert.deepEqual(records.billedQuantities([]),{m:0n,kg:0n});});
