@@ -89,3 +89,5 @@ test('invalid timestamps are excluded without crashing record filters', () => {
   const rows = [{at:0},{at:NaN},{at:9e15},{at:null}];
   assert.deepEqual(records.filterByDate(rows,'at','',''),[{at:0}]);
 });
+
+test('search normalizes equivalent Unicode and width forms',()=>{assert.equal(records.matchesSearch('ｌｏｔ café',['LOT','cafe\u0301']),true);assert.equal(records.matchesSearch('other',['LOT']),false)});

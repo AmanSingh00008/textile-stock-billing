@@ -1,6 +1,7 @@
 export function matchesSearch(query, values) {
-  const text = values.join(' ').toLowerCase();
-  return query.trim().toLowerCase().split(/\s+/).every((word) => text.includes(word));
+  const normalize = value => value.normalize('NFKC').toLowerCase();
+  const text = normalize(values.join(' '));
+  return normalize(query).trim().split(/\s+/).every((word) => text.includes(word));
 }
 
 export function searchLots(lots, query) {
