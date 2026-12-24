@@ -95,3 +95,5 @@ test('search normalizes equivalent Unicode and width forms',()=>{assert.equal(re
 test('stock valuation rounds each lot to paise without floating point or mixing units',()=>{assert.equal(records.stockValue([{quantity:1,rate:18500},{quantity:1250,rate:24550}]),30707n);assert.equal(records.stockValue([]),0n)});
 
 test('stock CSV preserves units, zero balances and escapes fields',()=>{const result=records.stockCsv([{id:'LOT',name:'=formula',shade:'Blue, white',unit:'m',quantity:0,rate:125}]);assert.ok(result.includes('"LOT","\'=formula","Blue, white","m","0","125"'));});
+
+test('record dates sort in either direction without changing history',()=>{const rows=[{at:2},{at:1},{at:3}];assert.deepEqual(records.sortByRecordDate(rows,'at',true).map(r=>r.at),[1,2,3]);assert.deepEqual(records.sortByRecordDate(rows,'at').map(r=>r.at),[3,2,1]);assert.equal(rows[0].at,2)});

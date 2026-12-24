@@ -82,3 +82,7 @@ export function stockCsv(lots) {
   const rows = [['Lot','Material','Shade','Unit','Available (thousandths)','Rate (paise)'], ...lots.map(lot=>[lot.id,lot.name,lot.shade,lot.unit,lot.quantity,lot.rate])];
   return rows.map(row=>row.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }
+
+export function sortByRecordDate(records, key, oldest = false) {
+  return [...records].sort((a,b) => (oldest ? 1 : -1) * (a[key] - b[key]));
+}

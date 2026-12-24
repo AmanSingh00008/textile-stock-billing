@@ -85,7 +85,8 @@ function ReceiptHistory({ receipts, lots }) {
   const [selectedLot, setSelectedLot] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
-  const shownReceipts = records.filterByDate(records.filterReceipts(receipts, selectedLot), 'receivedAt', from, to);
+  const [oldest, setOldest] = useState(false);
+  const shownReceipts = records.sortByRecordDate(records.filterByDate(records.filterReceipts(receipts, selectedLot), 'receivedAt', from, to), 'receivedAt', oldest);
   if (!receipts.length) return <p className="muted empty">No stock receipts yet.</p>;
   return (
     <>
@@ -97,6 +98,7 @@ function ReceiptHistory({ receipts, lots }) {
         <label>Received from (UTC) <input type="date" value={from} max={to || undefined} onChange={event => setFrom(event.target.value)} /></label>
         <label>Received through (UTC) <input type="date" value={to} min={from || undefined} onChange={event => setTo(event.target.value)} /></label>
         <p className="muted">Visible receipts: {units(records.receiptTotals(shownReceipts).m)} m · {units(records.receiptTotals(shownReceipts).kg)} kg</p>
+        <label className="availability-filter"><input type="checkbox" checked={oldest} onChange={event=>setOldest(event.target.checked)} /> Oldest first</label>
         <button type="button" className="secondary" disabled={!shownReceipts.length} onClick={() => records.downloadCsv('demo-receipts.csv', records.receiptCsv(shownReceipts))}>Download visible receipts (CSV)</button>
         <p className="muted" role="status">{shownReceipts.length ? `${shownReceipts.length} receipts shown.` : 'No receipts for this lot.'}</p>
       </div>
@@ -114,7 +116,8 @@ function InvoiceHistory({ invoices }) {
   const [query, setQuery] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
-  const shownInvoices = records.filterByDate(records.searchInvoices(invoices, query), 'issuedAt', from, to);
+  const [oldest, setOldest] = useState(false);
+  const shownInvoices = records.sortByRecordDate(records.filterByDate(records.searchInvoices(invoices, query), 'issuedAt', from, to), 'issuedAt', oldest);
   if (!invoices.length) return <p className="muted empty">No invoices yet. Issue one from the draft to see it here.</p>;
   return (
     <>
@@ -122,6 +125,7 @@ function InvoiceHistory({ invoices }) {
         <label>Find an invoice <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Invoice ID, reference or billed lot" /></label>
         <label>Issued from (UTC) <input type="date" value={from} max={to || undefined} onChange={event => setFrom(event.target.value)} /></label>
         <label>Issued through (UTC) <input type="date" min={from || undefined} value={to} onChange={event => setTo(event.target.value)} /></label>
+        <label className="availability-filter"><input type="checkbox" checked={oldest} onChange={event=>setOldest(event.target.checked)} /> Oldest first</label>
         <button type="button" className="secondary" disabled={!shownInvoices.length} onClick={() => records.downloadCsv('demo-invoices.csv', records.invoiceCsv(shownInvoices))}>Download visible invoice lines (CSV)</button>
         <p className="muted" role="status">{shownInvoices.length ? `${shownInvoices.length} invoices shown · ${inr(records.invoiceTotal(shownInvoices))} billed.` : 'No invoices match this search.'}</p>
       </div>
