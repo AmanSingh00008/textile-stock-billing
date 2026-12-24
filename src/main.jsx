@@ -4,7 +4,7 @@ import { finalizeInvoice, inr, initialStock, parseQuantity, readStock, receiveSt
 import * as records from './records.js';
 import './styles.css';
 
-function StockTable({ lots }) {
+function StockTable({ lots, receipts, invoices }) {
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState('default');
   const [unit, setUnit] = useState('');
@@ -24,13 +24,14 @@ function StockTable({ lots }) {
       </div>
     <div className="table-scroll" role="region" aria-label="Inventory table" tabIndex={0}>
       <table>
-        <thead><tr><th scope="col">Lot ID</th><th scope="col">Material</th><th scope="col">Available</th><th scope="col">Rate / unit</th></tr></thead>
+        <thead><tr><th scope="col">Lot ID</th><th scope="col">Material</th><th scope="col">Available</th><th scope="col">Rate / unit</th><th scope="col">Received / billed</th></tr></thead>
         <tbody>{shownLots.map((lot) => (
           <tr key={lot.id}>
             <th scope="row"><span className="lot-id">{lot.id}</span></th>
             <td><strong>{lot.name}</strong><span className="shade">{lot.shade}</span></td>
             <td>{lot.quantity ? units(lot.quantity) + ' ' + lot.unit : <span className="pill">Out of stock</span>}</td>
             <td>{inr(lot.rate)} / {lot.unit}</td>
+            <td>{units(records.stockMovementForLot(lot.id, receipts, invoices).received)} / {units(records.stockMovementForLot(lot.id, receipts, invoices).billed)} {lot.unit}</td>
           </tr>
         ))}</tbody>
       </table>
@@ -221,7 +222,7 @@ function App() {
         <div className="work-grid">
           <section className="panel" aria-labelledby="inventory-heading">
             <div className="panel-header"><p className="kicker">01 / Inventory</p><h2 id="inventory-heading">Stock by lot</h2><p className="muted">Available quantity and the current rate for each lot.</p></div>
-            <StockTable lots={stock.lots} />
+            <StockTable lots={stock.lots} receipts={stock.receipts ?? []} invoices={stock.invoices} />
             <StockReceiptForm stock={stock} onReceive={setStock} />
           </section>
           <section className="panel" aria-labelledby="draft-heading">

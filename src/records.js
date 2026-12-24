@@ -92,3 +92,9 @@ export function billedQuantities(invoices) {
     totals[line.unit]=(totals[line.unit]??0n)+BigInt(line.quantity);return totals;
   }, { m:0n, kg:0n });
 }
+
+export function stockMovementForLot(lotId, receipts, invoices) {
+  const received = receipts.filter(row=>row.lotId===lotId).reduce((sum,row)=>sum+BigInt(row.quantity),0n);
+  const billed = invoices.flatMap(invoice=>invoice.lines).filter(line=>line.lotId===lotId).reduce((sum,line)=>sum+BigInt(line.quantity),0n);
+  return {received,billed};
+}

@@ -99,3 +99,10 @@ test('stock CSV preserves units, zero balances and escapes fields',()=>{const re
 test('record dates sort in either direction without changing history',()=>{const rows=[{at:2},{at:1},{at:3}];assert.deepEqual(records.sortByRecordDate(rows,'at',true).map(r=>r.at),[1,2,3]);assert.deepEqual(records.sortByRecordDate(rows,'at').map(r=>r.at),[3,2,1]);assert.equal(rows[0].at,2)});
 
 test('billed quantity totals retain units and account for repeated lines',()=>{assert.deepEqual(records.billedQuantities([{lines:[{unit:'m',quantity:5},{unit:'kg',quantity:7},{unit:'m',quantity:3}]}]),{m:8n,kg:7n});assert.deepEqual(records.billedQuantities([]),{m:0n,kg:0n});});
+
+test('lot movement totals aggregate repeated invoice lines and disregard other lots',()=> {
+ const billed=finalizeInvoice(initialStock,[{lotId:'CT-2401',quantity:500},{lotId:'CT-2401',quantity:250},{lotId:'VS-2403',quantity:1000}],'movement',0);
+ const stock=receiveStock(billed,'CT-2401','2.125',1);
+ assert.deepEqual(records.stockMovementForLot('CT-2401',stock.receipts,stock.invoices),{received:2125n,billed:750n});
+ assert.deepEqual(records.stockMovementForLot('DN-2404',stock.receipts,stock.invoices),{received:0n,billed:0n});
+});
