@@ -24,6 +24,7 @@ function StockTable({ lots, receipts, invoices }) {
         <p className="muted">Visible balance: {units(records.stockByUnit(shownLots).m)} m · {units(records.stockByUnit(shownLots).kg)} kg</p>
         <button type="button" className="secondary" disabled={!shownLots.length} onClick={()=>records.downloadCsv('demo-stock.csv',records.stockCsv(shownLots))}>Download visible stock (CSV)</button>
         <p className="muted">Visible stock value at current rates: {inr(records.stockValue(shownLots))}</p>
+        <button type="button" className="secondary" onClick={()=>{setQuery("");setSort("default");setUnit("");setOutOfStock(false);setThreshold("");}}>Clear inventory filters</button>
         <p className="muted" role="status">{shownLots.length ? `${shownLots.length} of ${lots.length} lots shown.` : 'No lots match these filters.'}</p>
       </div>
     <div className="table-scroll" role="region" aria-label="Inventory table" tabIndex={0}>
@@ -105,6 +106,7 @@ function ReceiptHistory({ receipts, lots }) {
         <p className="muted">Visible receipts: {units(records.receiptTotals(shownReceipts).m)} m · {units(records.receiptTotals(shownReceipts).kg)} kg</p>
         <label className="availability-filter"><input type="checkbox" checked={oldest} onChange={event=>setOldest(event.target.checked)} /> Oldest first</label>
         <button type="button" className="secondary" disabled={!shownReceipts.length} onClick={() => records.downloadCsv('demo-receipts.csv', records.receiptCsv(shownReceipts))}>Download visible receipts (CSV)</button>
+        <button type="button" className="secondary" onClick={()=>{setSelectedLot("");setFrom("");setTo("");setOldest(false);}}>Clear receipt filters</button>
         <p className="muted" role="status">{shownReceipts.length ? `${shownReceipts.length} receipts shown.` : 'No receipts for this lot.'}</p>
       </div>
     <ul className="history">{shownReceipts.map(({ lotId, quantity, unit, receivedAt }, index) => (
@@ -133,6 +135,7 @@ function InvoiceHistory({ invoices }) {
         <label className="availability-filter"><input type="checkbox" checked={oldest} onChange={event=>setOldest(event.target.checked)} /> Oldest first</label>
         <button type="button" className="secondary" disabled={!shownInvoices.length} onClick={() => records.downloadCsv('demo-invoices.csv', records.invoiceCsv(shownInvoices))}>Download visible invoice lines (CSV)</button>
         <p className="muted">Visible billed quantities: {units(records.billedQuantities(shownInvoices).m)} m · {units(records.billedQuantities(shownInvoices).kg)} kg</p>
+        <button type="button" className="secondary" onClick={()=>{setQuery("");setFrom("");setTo("");setOldest(false);}}>Clear invoice filters</button>
         <p className="muted" role="status">{shownInvoices.length ? `${shownInvoices.length} invoices shown · ${inr(records.invoiceTotal(shownInvoices))} billed.` : 'No invoices match this search.'}</p>
       </div>
     <ul className="history">{shownInvoices.map((invoice) => (
