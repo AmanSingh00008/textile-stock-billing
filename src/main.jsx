@@ -18,6 +18,7 @@ function StockTable({ lots }) {
         <label>Unit <select value={unit} onChange={event => setUnit(event.target.value)}><option value="">All units</option><option value="m">Metres</option><option value="kg">Kilograms</option></select></label>
         <label className="availability-filter"><input type="checkbox" checked={outOfStock} onChange={(event) => setOutOfStock(event.target.checked)} /> Out of stock only</label>
         <p className="muted">Visible balance: {units(records.stockByUnit(shownLots).m)} m · {units(records.stockByUnit(shownLots).kg)} kg</p>
+        <button type="button" className="secondary" disabled={!shownLots.length} onClick={()=>records.downloadCsv('demo-stock.csv',records.stockCsv(shownLots))}>Download visible stock (CSV)</button>
         <p className="muted">Visible stock value at current rates: {inr(records.stockValue(shownLots))}</p>
         <p className="muted" role="status">{shownLots.length ? `${shownLots.length} of ${lots.length} lots shown.` : 'No lots match these filters.'}</p>
       </div>

@@ -77,3 +77,8 @@ export function receiptCsv(receipts) {
 export function stockValue(lots) {
   return lots.reduce((sum, lot) => sum + (BigInt(lot.quantity) * BigInt(lot.rate) + 500n) / 1000n, 0n);
 }
+
+export function stockCsv(lots) {
+  const rows = [['Lot','Material','Shade','Unit','Available (thousandths)','Rate (paise)'], ...lots.map(lot=>[lot.id,lot.name,lot.shade,lot.unit,lot.quantity,lot.rate])];
+  return rows.map(row=>row.map(csvCell).join(',')).join('\r\n') + '\r\n';
+}
