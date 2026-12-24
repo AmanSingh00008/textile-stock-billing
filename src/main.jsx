@@ -9,13 +9,17 @@ function StockTable({ lots, receipts, invoices }) {
   const [sort, setSort] = useState('default');
   const [unit, setUnit] = useState('');
   const [outOfStock, setOutOfStock] = useState(false);
-  const shownLots = records.sortLots(records.prioritizeLots(records.filterUnit(records.searchLots(lots, query), unit), outOfStock), sort);
+  const [threshold, setThreshold] = useState('');
+  const maximum = threshold.trim() === '0' ? 0 : parseQuantity(threshold);
+  const shownLots = records.sortLots(records.prioritizeLots(records.filterBelowQuantity(records.filterUnit(records.searchLots(lots, query), unit),unit,maximum), outOfStock), sort);
   return (
     <>
       <div className="record-filter">
         <label>Find stock <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Lot ID, material or shade" /></label>
         <label>Sort lots <select value={sort} onChange={event => setSort(event.target.value)}><option value="default">Original order</option><option value="name">Material name</option><option value="stock">Out of stock first</option></select></label>
         <label>Unit <select value={unit} onChange={event => setUnit(event.target.value)}><option value="">All units</option><option value="m">Metres</option><option value="kg">Kilograms</option></select></label>
+        <label>Low stock threshold ({unit || "select a unit"})<input disabled={!unit} inputMode="decimal" value={threshold} maxLength={10} onChange={event=>setThreshold(event.target.value)} placeholder="e.g. 10" /></label>
+        {unit && threshold && maximum === null && <p role="status" className="muted">Enter a valid quantity to activate the threshold.</p>}
         <label className="availability-filter"><input type="checkbox" checked={outOfStock} onChange={(event) => setOutOfStock(event.target.checked)} /> Out of stock only</label>
         <p className="muted">Visible balance: {units(records.stockByUnit(shownLots).m)} m · {units(records.stockByUnit(shownLots).kg)} kg</p>
         <button type="button" className="secondary" disabled={!shownLots.length} onClick={()=>records.downloadCsv('demo-stock.csv',records.stockCsv(shownLots))}>Download visible stock (CSV)</button>

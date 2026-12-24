@@ -98,3 +98,8 @@ export function stockMovementForLot(lotId, receipts, invoices) {
   const billed = invoices.flatMap(invoice=>invoice.lines).filter(line=>line.lotId===lotId).reduce((sum,line)=>sum+BigInt(line.quantity),0n);
   return {received,billed};
 }
+
+export function filterBelowQuantity(lots, unit, maximum) {
+  if (!unit || maximum === null || maximum === undefined) return lots;
+  return lots.filter(lot=>lot.unit===unit && lot.quantity<=maximum);
+}

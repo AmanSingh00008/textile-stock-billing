@@ -106,3 +106,9 @@ test('lot movement totals aggregate repeated invoice lines and disregard other l
  assert.deepEqual(records.stockMovementForLot('CT-2401',stock.receipts,stock.invoices),{received:2125n,billed:750n});
  assert.deepEqual(records.stockMovementForLot('DN-2404',stock.receipts,stock.invoices),{received:0n,billed:0n});
 });
+
+test('low stock threshold compares only the selected unit and includes the boundary',()=> {
+ assert.deepEqual(records.filterBelowQuantity(initialStock.lots,'m',83500).map(l=>l.id),['LN-2402','DN-2404']);
+ assert.deepEqual(records.filterBelowQuantity(initialStock.lots,'kg',43249),[]);
+ assert.equal(records.filterBelowQuantity(initialStock.lots,'',1000),initialStock.lots);
+});
