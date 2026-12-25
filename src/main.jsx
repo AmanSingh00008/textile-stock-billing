@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { availableForLine, finalizeInvoice, inr, initialStock, parseQuantity, restoreStock, receiveStock, reviewDraft, saveStock, units } from './stock.js';
+import { availableForLine, finalizeInvoice, inr, initialStock, parseQuantity, restoreStock, receiveStock, reviewDraft, persistStockIfUnchanged, units } from './stock.js';
 import * as records from './records.js';
 import './styles.css';
 
@@ -158,7 +158,10 @@ function App() {
     try { return restoreStock(window.localStorage); } catch { return { stock: initialStock, canSave: false }; }
   });
   const [stock, setStock] = useState(restored.stock);
-  const [storageWarning, setStorageWarning] = useState(false);
+  const [storageWarning, setStorageWarning] = useState('');
+  const expectedStorage = useRef(restored.raw);
+  const storageConflict = useRef(false);
+  const initialOrSaved = useRef(restored.stock);
   const [reference, setReference] = useState('');
   const [draft, setDraft] = useState([{ id: 1, lotId: '', raw: '' }]);
   const nextLine = useRef(2);
@@ -172,8 +175,18 @@ function App() {
   try { preview = reviewDraft(stock.lots, draftData); } catch { /* Incomplete drafts don't show a total. */ }
 
   useEffect(() => {
-    if (!restored.canSave) return;
-    try { saveStock(window.localStorage, stock); setStorageWarning(false); } catch { setStorageWarning(true); }
+    if (!restored.canSave || storageConflict.current || stock === initialOrSaved.current) return;
+    try {
+      const result = persistStockIfUnchanged(window.localStorage, expectedStorage.current, stock);
+      if (result.status === 'conflict') {
+        storageConflict.current = true;
+        setStorageWarning('conflict');
+      } else if (result.status === 'saved') {
+        expectedStorage.current = result.raw;
+        initialOrSaved.current = stock;
+        setStorageWarning('');
+      } else setStorageWarning('unavailable');
+    } catch { setStorageWarning('unavailable'); }
   }, [stock, restored.canSave]);
 
   function editLine(id, property, value) {
@@ -222,7 +235,8 @@ function App() {
       </header>
       <main className="frame dashboard">
         {!restored.canSave && <p role="alert" className="warning">Saved stock could not be restored safely. The original browser data has not been overwritten. You are using unsaved demo records until the storage issue is resolved.</p>}
-        {storageWarning && <p className="warning" role="alert">Browser storage is unavailable. Changes will be lost on refresh.</p>}
+        {storageWarning === 'conflict' && <p className="warning" role="alert">Saved stock changed in another tab. This session will not overwrite it. Your local changes are unsaved; reload to use the latest saved records.</p>}
+        {storageWarning === 'unavailable' && <p className="warning" role="alert">Browser storage is unavailable. Changes will be lost on refresh.</p>}
         <section className="metrics" aria-label="Workflow overview">
           <div><span>Lots in stock</span><strong>{stock.lots.filter((lot) => lot.quantity > 0).length}</strong></div>
           <div><span>Invoices issued</span><strong>{stock.invoices.length}</strong></div>

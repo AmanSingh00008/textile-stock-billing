@@ -114,7 +114,7 @@ test('draft availability excludes current line but accounts for other valid line
 test('restoration quarantines invalid lots, invoices, sequences, amounts and references without writing storage', () => {
   const valid = receiveStock(finalizeInvoice(initialStock, [line(1000)], 'Demo', 0), 'CT-2401', '0.5', 1);
   const stored = data => ({ getItem: () => JSON.stringify({version:1, data}), setItem:()=>assert.fail('Unexpected write during restore') });
-  assert.deepEqual(restoreStock(stored(valid)), {stock:valid, canSave:true});
+  assert.deepEqual(restoreStock(stored(valid)), {stock:valid, canSave:true, raw:JSON.stringify({version:1,data:valid})});
   for (const update of [
     data=>{data.lots[0].quantity=-1;},
     data=>{data.lots[0].rate=1.01;},
@@ -130,6 +130,27 @@ test('restoration quarantines invalid lots, invoices, sequences, amounts and ref
     const damaged=structuredClone(valid); update(damaged);
     assert.deepEqual(restoreStock(stored(damaged)), {stock:initialStock, canSave:false});
   }
-  assert.deepEqual(restoreStock({getItem:()=>null}), {stock:initialStock, canSave:true});
+  assert.deepEqual(restoreStock({getItem:()=>null}), {stock:initialStock, canSave:true, raw:null});
   assert.deepEqual(restoreStock({getItem:()=>'{'}), {stock:initialStock, canSave:false});
+});
+
+import { persistStockIfUnchanged } from './stock.js';
+
+test('guarded persistence preserves other tabs and advances the expected saved snapshot', () => {
+  let raw = null;
+  const storage = { getItem: () => raw, setItem: (key, value) => { raw = value; } };
+  const initial = initialStock;
+  const first = persistStockIfUnchanged(storage, null, initial);
+  assert.equal(first.status, 'saved');
+  assert.equal(first.raw, raw);
+  const changed = receiveStock(initialStock, 'CT-2401', '1', 1000);
+  const second = persistStockIfUnchanged(storage, first.raw, changed);
+  assert.equal(second.status, 'saved');
+  assert.notEqual(second.raw, first.raw);
+  assert.deepEqual(persistStockIfUnchanged(storage, first.raw, initial), { status: 'conflict' });
+  assert.equal(raw, second.raw);
+  raw = null; // Another tab reset the demo.
+  assert.deepEqual(persistStockIfUnchanged(storage, second.raw, changed), { status: 'conflict' });
+  assert.equal(raw, null);
+  assert.deepEqual(persistStockIfUnchanged({getItem:()=>null,setItem:()=>{throw Error('quota')}}, null, initial), {status:'unavailable'});
 });

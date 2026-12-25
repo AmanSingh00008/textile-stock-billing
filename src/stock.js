@@ -141,10 +141,10 @@ export function validateStock(data) {
 export function restoreStock(storage) {
   try {
     const raw = storage.getItem(storageKey);
-    if (raw == null) return { stock: initialStock, canSave: true };
+    if (raw == null) return { stock: initialStock, canSave: true, raw: null };
     const saved = JSON.parse(raw);
     const stock = saved?.version === 1 ? validateStock(saved.data) : null;
-    if (stock) return { stock, canSave: true };
+    if (stock) return { stock, canSave: true, raw };
   } catch { /* A malformed or inaccessible store must not be overwritten. */ }
   return { stock: initialStock, canSave: false };
 }
@@ -165,4 +165,17 @@ export function availableForLine(lot, draft, index) {
     Number.isSafeInteger(line.quantity) && line.quantity > 0 ? total + BigInt(line.quantity) : total, 0n);
   const remaining = BigInt(lot.quantity) - reserved;
   return remaining > 0n ? Number(remaining) : 0;
+}
+
+// Prevent a stale tab from knowingly replacing another tab's saved data.
+// localStorage does not offer an atomic compare-and-set; this is best effort.
+export function persistStockIfUnchanged(storage, expectedRaw, stock) {
+  try {
+    if (storage.getItem(storageKey) !== expectedRaw) return { status: 'conflict' };
+    const raw = JSON.stringify({ version: 1, data: stock });
+    storage.setItem(storageKey, raw);
+    return { status: 'saved', raw };
+  } catch {
+    return { status: 'unavailable' };
+  }
 }

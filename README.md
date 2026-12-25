@@ -30,7 +30,7 @@ Open the URL Vite prints. `npm run preview` serves the production build after it
 - `src/main.jsx`: Accessible React form and lot and invoice views. Finalizing updates inventory and invoice history together; a draft does not reserve stock.
 - `src/stock.test.js`: Node tests for precision, rejection, stock deduction, and persistence.
 
-Each line is rounded half-up to the nearest paise. Invoices retain the unit rate at the time they were issued. The app stores finalized records in one localStorage value; drafts are intentionally not persisted. It has no account data, backend, tax calculation, or multi-user stock locking. To reset the synthetic demo, clear this site's storage.
+Each line is rounded half-up to the nearest paise. Invoices retain the unit rate at the time they were issued. The app stores finalized records in one localStorage value; drafts are intentionally not persisted. Before writing, it checks that browser storage still matches the previously read version; if another tab changed it, this session preserves the other tab’s data and marks its own changes unsaved. Reload to use the latest saved records. This check is best-effort, not an atomic lock. It has no account data, backend, tax calculation, or multi-user stock locking. To reset the synthetic demo, clear this site's storage.
 
 ### Practice challenge
 
