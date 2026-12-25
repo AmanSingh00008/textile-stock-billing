@@ -111,3 +111,12 @@ export const storageKey = 'textile-stock-billing';
 export function saveStock(storage, data) {
   storage.setItem(storageKey, JSON.stringify({ version: 1, data }));
 }
+
+// Account for other draft lines without mutating stock or accepting invalid quantities.
+export function availableForLine(lot, draft, index) {
+  const reserved = draft.reduce((total, line, position) =>
+    position !== index && line.lotId === lot.id &&
+    Number.isSafeInteger(line.quantity) && line.quantity > 0 ? total + BigInt(line.quantity) : total, 0n);
+  const remaining = BigInt(lot.quantity) - reserved;
+  return remaining > 0n ? Number(remaining) : 0;
+}

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { finalizeInvoice, initialStock, inr, lineSubtotal, parseQuantity, readStock, receiveStock, reviewDraft, saveStock } from './stock.js';
+import { availableForLine, finalizeInvoice, initialStock, inr, lineSubtotal, parseQuantity, readStock, receiveStock, reviewDraft, saveStock } from './stock.js';
 
 const line = (quantity, lotId = 'CT-2401') => ({ lotId, quantity });
 
@@ -101,4 +101,12 @@ test('rejects unreadable dates and exhausted invoice numbers before issuing', ()
   }
   assert.throws(() => finalizeInvoice(initialStock, [line(1000)], 42, 0), /reference/);
   assert.equal(initialStock.invoices.length, 0);
+});
+
+test('draft availability excludes current line but accounts for other valid lines for the same lot', () => {
+  const lot = {...initialStock.lots[0], quantity: 1000};
+  assert.equal(availableForLine(lot,[line(100),line(250),line(125,'VS-2403'),line(null)],0),750);
+  assert.equal(availableForLine(lot,[line(100),line(2000)],0),0);
+  assert.equal(availableForLine(lot,[line(100)],0),1000);
+  assert.equal(lot.quantity,1000);
 });

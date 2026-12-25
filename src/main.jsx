@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { finalizeInvoice, inr, initialStock, parseQuantity, readStock, receiveStock, reviewDraft, saveStock, units } from './stock.js';
+import { availableForLine, finalizeInvoice, inr, initialStock, parseQuantity, readStock, receiveStock, reviewDraft, saveStock, units } from './stock.js';
 import * as records from './records.js';
 import './styles.css';
 
@@ -258,7 +258,7 @@ function App() {
                       </label>
                       {draft.length > 1 && <button type="button" className="text-button" onClick={() => removeLine(index, id)} aria-label={'Remove line ' + (index + 1)}>Remove</button>}
                     </div>
-                    {lot && <p className="muted hint">{units(lot.quantity)} {lot.unit} in stock · {inr(lot.rate)} / {lot.unit}{preview ? ' · ' + inr(preview.lines[index].subtotal) + ' line total' : ''}</p>}
+                    {lot && <p className="muted hint">{units(availableForLine(lot, draftData, index))} {lot.unit} available after other draft lines · {inr(lot.rate)} / {lot.unit}{preview ? ' · ' + inr(preview.lines[index].subtotal) + ' line total' : ''}</p>}
                   </fieldset>
                 );
               })}
