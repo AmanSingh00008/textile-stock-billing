@@ -118,3 +118,10 @@ test('sorts inventory by exact stock value regardless of quantity unit with stab
   assert.deepEqual(records.sortLots(lots,'value').map(lot=>lot.id),['Z','A','B']);
   assert.equal(lots[0].id,'B');
 });
+
+test('editing either date bound clears only the conflicting opposite bound', () => {
+  assert.deepEqual(records.updateDateRange('2026-12-04','2026-12-06','from','2026-12-07'),['2026-12-07','']);
+  assert.deepEqual(records.updateDateRange('2026-12-04','2026-12-06','to','2026-12-03'),['','2026-12-03']);
+  assert.deepEqual(records.updateDateRange('2026-12-04','2026-12-06','to','2026-12-04'),['2026-12-04','2026-12-04']);
+  assert.deepEqual(records.updateDateRange('2026-12-04','2026-12-06','from',''),['','2026-12-06']);
+});

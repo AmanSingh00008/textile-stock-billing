@@ -101,8 +101,8 @@ function ReceiptHistory({ receipts, lots }) {
           <option value="">All lots</option>
           {lots.map(({ id, name }) => <option key={id} value={id}>{id} · {name}</option>)}
         </select></label>
-        <label>Received from (UTC) <input type="date" value={from} max={to || undefined} onChange={event => setFrom(event.target.value)} /></label>
-        <label>Received through (UTC) <input type="date" value={to} min={from || undefined} onChange={event => setTo(event.target.value)} /></label>
+        <label>Received from (UTC) <input type="date" value={from} max={to || undefined} onChange={event => { const [start,end] = records.updateDateRange(from,to,'from',event.target.value); setFrom(start); setTo(end); }} /></label>
+        <label>Received through (UTC) <input type="date" value={to} min={from || undefined} onChange={event => { const [start,end] = records.updateDateRange(from,to,'to',event.target.value); setFrom(start); setTo(end); }} /></label>
         <p className="muted">Visible receipts: {units(records.receiptTotals(shownReceipts).m)} m · {units(records.receiptTotals(shownReceipts).kg)} kg</p>
         <label className="availability-filter"><input type="checkbox" checked={oldest} onChange={event=>setOldest(event.target.checked)} /> Oldest first</label>
         <button type="button" className="secondary" disabled={!shownReceipts.length} onClick={() => records.downloadCsv('demo-receipts.csv', records.receiptCsv(shownReceipts))}>Download visible receipts (CSV)</button>
@@ -130,8 +130,8 @@ function InvoiceHistory({ invoices }) {
     <>
       <div className="record-filter">
         <label>Find an invoice <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Invoice ID, reference or billed lot" /></label>
-        <label>Issued from (UTC) <input type="date" value={from} max={to || undefined} onChange={event => setFrom(event.target.value)} /></label>
-        <label>Issued through (UTC) <input type="date" min={from || undefined} value={to} onChange={event => setTo(event.target.value)} /></label>
+        <label>Issued from (UTC) <input type="date" value={from} max={to || undefined} onChange={event => { const [start,end] = records.updateDateRange(from,to,'from',event.target.value); setFrom(start); setTo(end); }} /></label>
+        <label>Issued through (UTC) <input type="date" min={from || undefined} value={to} onChange={event => { const [start,end] = records.updateDateRange(from,to,'to',event.target.value); setFrom(start); setTo(end); }} /></label>
         <label className="availability-filter"><input type="checkbox" checked={oldest} onChange={event=>setOldest(event.target.checked)} /> Oldest first</label>
         <button type="button" className="secondary" disabled={!shownInvoices.length} onClick={() => records.downloadCsv('demo-invoices.csv', records.invoiceCsv(shownInvoices))}>Download visible invoice lines (CSV)</button>
         <p className="muted">Visible billed quantities: {units(records.billedQuantities(shownInvoices).m)} m · {units(records.billedQuantities(shownInvoices).kg)} kg</p>

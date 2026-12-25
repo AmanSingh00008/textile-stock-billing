@@ -107,3 +107,8 @@ export function filterBelowQuantity(lots, unit, maximum) {
   if (!unit || maximum === null || maximum === undefined) return lots;
   return lots.filter(lot=>lot.unit===unit && lot.quantity<=maximum);
 }
+
+export function updateDateRange(from, to, side, value) {
+  if (side === 'from') return [value, to && value > to ? '' : to];
+  return [from && value && from > value ? '' : from, value];
+}
