@@ -91,20 +91,66 @@ export function receiveStock(stock, lotId, rawQuantity, receivedAt) {
   };
 }
 
-export function readStock(storage) {
+const isPositiveInteger = value => Number.isSafeInteger(value) && value > 0;
+const isText = value => typeof value === 'string' && value.trim().length > 0;
+const isUnit = value => value === 'm' || value === 'kg';
+const isDate = value => Number.isFinite(value) && Number.isFinite(new Date(value).getTime());
+
+// Validate the complete snapshot before rendering, doing BigInt arithmetic, or writing it back.
+export function validateStock(data) {
+  if (!data || !Array.isArray(data.lots) || !Array.isArray(data.invoices) ||
+      !isPositiveInteger(data.nextInvoice)) return null;
+  const ids = new Map();
+  for (const lot of data.lots) {
+    if (!lot || !isText(lot.id) || ids.has(lot.id) || !isText(lot.name) || !isText(lot.shade) ||
+        !isUnit(lot.unit) || !Number.isSafeInteger(lot.quantity) || lot.quantity < 0 ||
+        !isPositiveInteger(lot.rate)) return null;
+    ids.set(lot.id, lot);
+  }
+  const invoiceIds = new Set();
   try {
-    const saved = JSON.parse(storage.getItem(storageKey));
-    if (saved?.version === 1 && Array.isArray(saved.data.lots) &&
-        Array.isArray(saved.data.invoices) && Number.isSafeInteger(saved.data.nextInvoice)) {
-      const receipts = Array.isArray(saved.data.receipts) ? saved.data.receipts.filter((receipt) =>
-        typeof receipt?.lotId === 'string' && ['m', 'kg'].includes(receipt.unit) &&
-        Number.isSafeInteger(receipt.quantity) && receipt.quantity > 0 &&
-        Number.isFinite(receipt.receivedAt) && Number.isFinite(new Date(receipt.receivedAt).getTime())
-      ) : [];
-      return { ...saved.data, receipts };
+    for (const invoice of data.invoices) {
+      if (!invoice || !isText(invoice.reference) || invoice.reference.length > 60 ||
+          !isDate(invoice.issuedAt) || !isPositiveInteger(invoice.total) ||
+          !Array.isArray(invoice.lines) || invoice.lines.length === 0 ||
+          typeof invoice.id !== 'string' || !/^TX-\d{4,}$/.test(invoice.id) ||
+          invoiceIds.has(invoice.id)) return null;
+      const sequence = Number(invoice.id.slice(3));
+      if (!isPositiveInteger(sequence) || sequence >= data.nextInvoice ||
+          invoice.id !== 'TX-' + String(sequence).padStart(4, '0')) return null;
+      invoiceIds.add(invoice.id);
+      let total = 0n;
+      for (const line of invoice.lines) {
+        if (!line || !ids.has(line.lotId) || !isText(line.name) || !isText(line.shade) ||
+            ids.get(line.lotId).unit !== line.unit || !isPositiveInteger(line.quantity) ||
+            !isPositiveInteger(line.rate) || !isPositiveInteger(line.subtotal) ||
+            lineSubtotal(line.quantity, line.rate) !== line.subtotal) return null;
+        total += BigInt(line.subtotal);
+      }
+      if (total !== BigInt(invoice.total)) return null;
     }
-  } catch { /* An unavailable or malformed store starts with demo data. */ }
-  return initialStock;
+  } catch { return null; }
+  // Older versions did not store receipts; a missing field is a safe migration.
+  const receipts = data.receipts === undefined ? [] : data.receipts;
+  if (!Array.isArray(receipts) || !receipts.every(receipt =>
+    receipt && ids.has(receipt.lotId) && ids.get(receipt.lotId).unit === receipt.unit &&
+    isPositiveInteger(receipt.quantity) && isDate(receipt.receivedAt))) return null;
+  return { ...data, receipts };
+}
+
+export function restoreStock(storage) {
+  try {
+    const raw = storage.getItem(storageKey);
+    if (raw == null) return { stock: initialStock, canSave: true };
+    const saved = JSON.parse(raw);
+    const stock = saved?.version === 1 ? validateStock(saved.data) : null;
+    if (stock) return { stock, canSave: true };
+  } catch { /* A malformed or inaccessible store must not be overwritten. */ }
+  return { stock: initialStock, canSave: false };
+}
+
+export function readStock(storage) {
+  return restoreStock(storage).stock;
 }
 
 export const storageKey = 'textile-stock-billing';

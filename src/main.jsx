@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { availableForLine, finalizeInvoice, inr, initialStock, parseQuantity, readStock, receiveStock, reviewDraft, saveStock, units } from './stock.js';
+import { availableForLine, finalizeInvoice, inr, initialStock, parseQuantity, restoreStock, receiveStock, reviewDraft, saveStock, units } from './stock.js';
 import * as records from './records.js';
 import './styles.css';
 
@@ -154,9 +154,10 @@ function InvoiceHistory({ invoices }) {
 }
 
 function App() {
-  const [stock, setStock] = useState(() => {
-    try { return readStock(window.localStorage); } catch { return initialStock; }
+  const [restored] = useState(() => {
+    try { return restoreStock(window.localStorage); } catch { return { stock: initialStock, canSave: false }; }
   });
+  const [stock, setStock] = useState(restored.stock);
   const [storageWarning, setStorageWarning] = useState(false);
   const [reference, setReference] = useState('');
   const [draft, setDraft] = useState([{ id: 1, lotId: '', raw: '' }]);
@@ -171,8 +172,9 @@ function App() {
   try { preview = reviewDraft(stock.lots, draftData); } catch { /* Incomplete drafts don't show a total. */ }
 
   useEffect(() => {
+    if (!restored.canSave) return;
     try { saveStock(window.localStorage, stock); setStorageWarning(false); } catch { setStorageWarning(true); }
-  }, [stock]);
+  }, [stock, restored.canSave]);
 
   function editLine(id, property, value) {
     setDraft((current) => current.map((line) => line.id === id ? { ...line, [property]: value } : line));
@@ -219,6 +221,7 @@ function App() {
         </div>
       </header>
       <main className="frame dashboard">
+        {!restored.canSave && <p role="alert" className="warning">Saved stock could not be restored safely. The original browser data has not been overwritten. You are using unsaved demo records until the storage issue is resolved.</p>}
         {storageWarning && <p className="warning" role="alert">Browser storage is unavailable. Changes will be lost on refresh.</p>}
         <section className="metrics" aria-label="Workflow overview">
           <div><span>Lots in stock</span><strong>{stock.lots.filter((lot) => lot.quantity > 0).length}</strong></div>

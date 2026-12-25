@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { availableForLine, finalizeInvoice, initialStock, inr, lineSubtotal, parseQuantity, readStock, receiveStock, reviewDraft, saveStock } from './stock.js';
+import { availableForLine, finalizeInvoice, initialStock, inr, lineSubtotal, parseQuantity, readStock, restoreStock, receiveStock, reviewDraft, saveStock } from './stock.js';
 
 const line = (quantity, lotId = 'CT-2401') => ({ lotId, quantity });
 
@@ -72,7 +72,7 @@ test('rejects unknown lots and malformed receipts without updating stock', () =>
   assert.equal(initialStock.receipts.length, 0);
 });
 
-test('preserves older saved balances and skips malformed receipt records', () => {
+test('restores older saved balances but quarantines damaged receipts', () => {
   const stored = (data) => ({ getItem: () => JSON.stringify({ version: 1, data }) });
   const { receipts, ...legacy } = finalizeInvoice(initialStock, [line(1000)], 'Legacy', 0);
   const restored = readStock(stored(legacy));
@@ -82,7 +82,7 @@ test('preserves older saved balances and skips malformed receipt records', () =>
   const received = receiveStock(restored, 'CT-2401', '0.5', 1);
   assert.deepEqual(readStock(stored(received)), received);
   const damaged = { ...received, receipts: [null, { lotId: 'CT-2401', quantity: 500, unit: 'm', receivedAt: 1e99 }, ...received.receipts] };
-  assert.deepEqual(readStock(stored(damaged)), received);
+  assert.deepEqual(restoreStock(stored(damaged)), { stock: initialStock, canSave: false });
 });
 
 test('rejects unsafe integer paise at both line and invoice level', () => {
@@ -109,4 +109,27 @@ test('draft availability excludes current line but accounts for other valid line
   assert.equal(availableForLine(lot,[line(100),line(2000)],0),0);
   assert.equal(availableForLine(lot,[line(100)],0),1000);
   assert.equal(lot.quantity,1000);
+});
+
+test('restoration quarantines invalid lots, invoices, sequences, amounts and references without writing storage', () => {
+  const valid = receiveStock(finalizeInvoice(initialStock, [line(1000)], 'Demo', 0), 'CT-2401', '0.5', 1);
+  const stored = data => ({ getItem: () => JSON.stringify({version:1, data}), setItem:()=>assert.fail('Unexpected write during restore') });
+  assert.deepEqual(restoreStock(stored(valid)), {stock:valid, canSave:true});
+  for (const update of [
+    data=>{data.lots[0].quantity=-1;},
+    data=>{data.lots[0].rate=1.01;},
+    data=>{data.lots.push({...data.lots[0]});},
+    data=>{data.invoices[0].issuedAt=9e15;},
+    data=>{data.invoices[0].lines[0].subtotal++;},
+    data=>{data.invoices[0].lines[0].lotId='UNKNOWN';},
+    data=>{data.invoices[0].total++;},
+    data=>{data.invoices.push({...data.invoices[0]});},
+    data=>{data.nextInvoice=1;},
+    data=>{data.receipts[0].unit='kg';}
+  ]) {
+    const damaged=structuredClone(valid); update(damaged);
+    assert.deepEqual(restoreStock(stored(damaged)), {stock:initialStock, canSave:false});
+  }
+  assert.deepEqual(restoreStock({getItem:()=>null}), {stock:initialStock, canSave:true});
+  assert.deepEqual(restoreStock({getItem:()=>'{'}), {stock:initialStock, canSave:false});
 });
