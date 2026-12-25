@@ -45,6 +45,10 @@ export function filterByDate(records, key, from, to) {
 export function sortLots(lots, sort) {
   const compare = (a, b) => a.id.localeCompare(b.id);
   if (sort === 'name') return [...lots].sort((a, b) => a.name.localeCompare(b.name) || compare(a,b));
+  if (sort === 'value') return [...lots].sort((a,b) => {
+    const left = stockValue([a]), right = stockValue([b]);
+    return left === right ? compare(a,b) : left > right ? -1 : 1;
+  });
   if (sort === 'stock') return [...lots].sort((a,b) => Number(a.quantity > 0) - Number(b.quantity > 0) || compare(a,b));
   return lots;
 }

@@ -16,7 +16,7 @@ function StockTable({ lots, receipts, invoices }) {
     <>
       <div className="record-filter">
         <label>Find stock <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Lot ID, material or shade" /></label>
-        <label>Sort lots <select value={sort} onChange={event => setSort(event.target.value)}><option value="default">Original order</option><option value="name">Material name</option><option value="stock">Out of stock first</option></select></label>
+        <label>Sort lots <select value={sort} onChange={event => setSort(event.target.value)}><option value="default">Original order</option><option value="name">Material name</option><option value="stock">Out of stock first</option><option value="value">Highest stock value first</option></select></label>
         <label>Unit <select value={unit} onChange={event => setUnit(event.target.value)}><option value="">All units</option><option value="m">Metres</option><option value="kg">Kilograms</option></select></label>
         <label>Low stock threshold ({unit || "select a unit"})<input disabled={!unit} inputMode="decimal" value={threshold} maxLength={10} onChange={event=>setThreshold(event.target.value)} placeholder="e.g. 10" /></label>
         {unit && threshold && maximum === null && <p role="status" className="muted">Enter a valid quantity to activate the threshold.</p>}

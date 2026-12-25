@@ -112,3 +112,9 @@ test('low stock threshold compares only the selected unit and includes the bound
  assert.deepEqual(records.filterBelowQuantity(initialStock.lots,'kg',43249),[]);
  assert.equal(records.filterBelowQuantity(initialStock.lots,'',1000),initialStock.lots);
 });
+
+test('sorts inventory by exact stock value regardless of quantity unit with stable ID ties', () => {
+  const lots = [{id:'B',quantity:2,rate:500,unit:'m'},{id:'A',quantity:1,rate:1000,unit:'kg'},{id:'Z',quantity:Number.MAX_SAFE_INTEGER,rate:1000,unit:'kg'}];
+  assert.deepEqual(records.sortLots(lots,'value').map(lot=>lot.id),['Z','A','B']);
+  assert.equal(lots[0].id,'B');
+});
