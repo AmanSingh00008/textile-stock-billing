@@ -133,3 +133,17 @@ test('visible record timestamp uses the same UTC day as inclusive filters and CS
   assert.deepEqual(records.filterByDate([row],'receivedAt','2026-12-25','2026-12-25'),[row]);
   assert.match(records.receiptCsv([row]), /2026-12-25T19:45:30.000Z/);
 });
+
+
+test('visible stock export matches exact per-lot movement and valuation on screen',()=> {
+ const invoiced=finalizeInvoice(initialStock,[{lotId:'CT-2401',quantity:500},{lotId:'CT-2401',quantity:250},{lotId:'VS-2403',quantity:1000}],'movement',0);
+ const stock=receiveStock(invoiced,'CT-2401','2.125',1);
+ const lot=stock.lots[0];
+ const csv=records.stockCsv([lot],stock.receipts,stock.invoices);
+ assert.match(csv,/"Received \(thousandths\)","Billed \(thousandths\)","Stock value \(paise\)"/);
+ assert.equal(csv.split('\r\n')[1],['CT-2401','Cotton Twill','Indigo','m',128875,18500,2125,750,2384188].map(records.csvCell).join(','));
+ assert.doesNotMatch(csv,/VS-2403/);
+ // Use integer arithmetic even when movements exceed safe-number summation.
+ const exact=records.stockCsv([lot],[{lotId:lot.id,quantity:Number.MAX_SAFE_INTEGER},{lotId:lot.id,quantity:2}],[]);
+ assert.ok(exact.includes('"9007199254740993"'));
+});

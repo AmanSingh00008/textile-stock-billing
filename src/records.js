@@ -85,8 +85,12 @@ export function stockValue(lots) {
   return lots.reduce((sum, lot) => sum + (BigInt(lot.quantity) * BigInt(lot.rate) + 500n) / 1000n, 0n);
 }
 
-export function stockCsv(lots) {
-  const rows = [['Lot','Material','Shade','Unit','Available (thousandths)','Rate (paise)'], ...lots.map(lot=>[lot.id,lot.name,lot.shade,lot.unit,lot.quantity,lot.rate])];
+export function stockCsv(lots, receipts = [], invoices = []) {
+  const rows = [['Lot','Material','Shade','Unit','Available (thousandths)','Rate (paise)','Received (thousandths)','Billed (thousandths)','Stock value (paise)']];
+  for (const lot of lots) {
+    const movement = stockMovementForLot(lot.id, receipts, invoices);
+    rows.push([lot.id,lot.name,lot.shade,lot.unit,lot.quantity,lot.rate,movement.received,movement.billed,stockValue([lot])]);
+  }
   return rows.map(row=>row.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }
 

@@ -22,7 +22,7 @@ function StockTable({ lots, receipts, invoices }) {
         {unit && threshold && maximum === null && <p role="status" className="muted">Enter a valid quantity to activate the threshold.</p>}
         <label className="availability-filter"><input type="checkbox" checked={outOfStock} onChange={(event) => setOutOfStock(event.target.checked)} /> Out of stock only</label>
         <p className="muted">Visible balance: {units(records.stockByUnit(shownLots).m)} m · {units(records.stockByUnit(shownLots).kg)} kg</p>
-        <button type="button" className="secondary" disabled={!shownLots.length} onClick={()=>records.downloadCsv('demo-stock.csv',records.stockCsv(shownLots))}>Download visible stock (CSV)</button>
+        <button type="button" className="secondary" disabled={!shownLots.length} onClick={()=>records.downloadCsv('demo-stock.csv',records.stockCsv(shownLots, receipts, invoices))}>Download visible stock (CSV)</button>
         <p className="muted">Visible stock value at current rates: {inr(records.stockValue(shownLots))}</p>
         <button type="button" className="secondary" onClick={()=>{setQuery("");setSort("default");setUnit("");setOutOfStock(false);setThreshold("");}}>Clear inventory filters</button>
         <p className="muted" role="status">{shownLots.length ? `${shownLots.length} of ${lots.length} lots shown.` : 'No lots match these filters.'}</p>
