@@ -115,3 +115,8 @@ export function updateDateRange(from, to, side, value) {
   if (side === 'from') return [value, to && value > to ? '' : to];
   return [from && value && from > value ? '' : from, value];
 }
+
+// Use the same day and time zone as filtering and CSV exports.
+export function formatRecordUtc(timestamp) {
+  return new Date(timestamp).toISOString().slice(0, 19).replace('T', ' ') + ' UTC';
+}

@@ -125,3 +125,11 @@ test('editing either date bound clears only the conflicting opposite bound', () 
   assert.deepEqual(records.updateDateRange('2026-12-04','2026-12-06','to','2026-12-04'),['2026-12-04','2026-12-04']);
   assert.deepEqual(records.updateDateRange('2026-12-04','2026-12-06','from',''),['','2026-12-06']);
 });
+
+test('visible record timestamp uses the same UTC day as inclusive filters and CSV', () => {
+  const timestamp = Date.parse('2026-12-26T01:15:30+05:30');
+  assert.equal(records.formatRecordUtc(timestamp), '2026-12-25 19:45:30 UTC');
+  const row = {lotId:'CT-2401',receivedAt:timestamp,unit:'m',quantity:125};
+  assert.deepEqual(records.filterByDate([row],'receivedAt','2026-12-25','2026-12-25'),[row]);
+  assert.match(records.receiptCsv([row]), /2026-12-25T19:45:30.000Z/);
+});

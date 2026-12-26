@@ -112,7 +112,7 @@ function ReceiptHistory({ receipts, lots }) {
     <ul className="history">{shownReceipts.map(({ lotId, quantity, unit, receivedAt }, index) => (
       <li key={index}>
         <strong>{lotId}</strong> · +{units(quantity)} {unit} · {' '}
-        <time dateTime={new Date(receivedAt).toISOString()}>{new Date(receivedAt).toLocaleString('en-IN')}</time>
+        <time dateTime={new Date(receivedAt).toISOString()}>{records.formatRecordUtc(receivedAt)}</time>
       </li>
     ))}</ul>
     </>
@@ -142,7 +142,7 @@ function InvoiceHistory({ invoices }) {
       <li key={invoice.id}>
         <details>
           <summary>{invoice.id} · {invoice.reference} · {inr(invoice.total)}</summary>
-          <p className="muted"><time dateTime={new Date(invoice.issuedAt).toISOString()}>{new Date(invoice.issuedAt).toLocaleDateString('en-IN')}</time> · Demo invoice</p>
+          <p className="muted"><time dateTime={new Date(invoice.issuedAt).toISOString()}>{records.formatRecordUtc(invoice.issuedAt)}</time> · Demo invoice</p>
           <ul>{invoice.lines.map((line, index) => (
             <li key={index}>{line.lotId} {line.name} ({line.shade}): {units(line.quantity)} {line.unit} × {inr(line.rate)} = {inr(line.subtotal)}</li>
           ))}</ul>
