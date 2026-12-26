@@ -68,11 +68,14 @@ export function invoiceCsv(invoices) {
   for (const inv of invoices) for (const line of inv.lines) rows.push([inv.id, inv.reference, new Date(inv.issuedAt).toISOString(), line.lotId, line.name, line.shade, line.unit, line.quantity, line.rate, line.subtotal]);
   return rows.map(row => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }
-export function downloadCsv(name, content) {
-  const url = URL.createObjectURL(new Blob([content], {type:'text/csv;charset=utf-8'}));
+export function downloadText(name, content, mime) {
+  const url = URL.createObjectURL(new Blob([content], {type:mime}));
   const link = document.createElement('a');
   link.href = url; link.download = name; document.body.append(link); link.click(); link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+export function downloadCsv(name, content) {
+  downloadText(name, content, 'text/csv;charset=utf-8');
 }
 export function receiptCsv(receipts) {
   const rows = [['Lot','Unit','Quantity (thousandths)','Received UTC'], ...receipts.map(receipt => [receipt.lotId, receipt.unit, receipt.quantity, new Date(receipt.receivedAt).toISOString()])];

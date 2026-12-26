@@ -179,3 +179,24 @@ export function persistStockIfUnchanged(storage, expectedRaw, stock) {
     return { status: 'unavailable' };
   }
 }
+
+// A portable copy of the same validated versioned stock snapshot.
+export function makeStockBackup(stock) {
+  const validated = validateStock(stock);
+  if (!validated) throw Error('Cannot export invalid demo stock.');
+  return JSON.stringify({ format: 'textile-stock-billing', version: 1, data: validated }, null, 2);
+}
+
+export function parseStockBackup(raw) {
+  if (typeof raw !== 'string' || new TextEncoder().encode(raw).byteLength > 1_000_000) {
+    throw Error('Backup exceeds the 1 MB limit.');
+  }
+  let backup;
+  try { backup = JSON.parse(raw); } catch { throw Error('This file is not valid JSON.'); }
+  if (backup?.format !== 'textile-stock-billing' || backup.version !== 1) {
+    throw Error('Choose a supported Textile Stock & Billing backup.');
+  }
+  const stock = validateStock(backup.data);
+  if (!stock) throw Error('Backup contains invalid stock, receipts or billing records.');
+  return stock;
+}

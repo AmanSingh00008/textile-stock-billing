@@ -154,3 +154,19 @@ test('guarded persistence preserves other tabs and advances the expected saved s
   assert.equal(raw, null);
   assert.deepEqual(persistStockIfUnchanged({getItem:()=>null,setItem:()=>{throw Error('quota')}}, null, initial), {status:'unavailable'});
 });
+
+import { makeStockBackup, parseStockBackup } from './stock.js';
+test('portable stock backup round-trips receipts, issued bills and exact stock balances', () => {
+  const received = receiveStock(initialStock, 'DN-2404', '2.25', 0);
+  const issued = finalizeInvoice(received, [{lotId:'DN-2404',quantity:125}], 'Demo', 1);
+  assert.deepEqual(parseStockBackup(makeStockBackup(issued)), issued);
+});
+test('portable backup rejects unrecognized files, tampered totals and oversized input', () => {
+  const issued = finalizeInvoice(initialStock,[{lotId:'CT-2401',quantity:125}],'Demo',0);
+  const broken = JSON.parse(makeStockBackup(issued));
+  broken.data.invoices[0].total++;
+  assert.throws(() => parseStockBackup(JSON.stringify(broken)), /invalid stock/);
+  assert.throws(() => parseStockBackup('{"version":1,"data":{}}'), /supported/);
+  assert.throws(() => parseStockBackup('{'), /JSON/);
+  assert.throws(() => parseStockBackup('é'.repeat(500001)), /1 MB/);
+});

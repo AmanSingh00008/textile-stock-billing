@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { availableForLine, finalizeInvoice, inr, initialStock, parseQuantity, restoreStock, receiveStock, reviewDraft, persistStockIfUnchanged, units } from './stock.js';
+import { availableForLine, finalizeInvoice, inr, initialStock, parseQuantity, restoreStock, receiveStock, reviewDraft, persistStockIfUnchanged, units, makeStockBackup, parseStockBackup } from './stock.js';
 import * as records from './records.js';
 import './styles.css';
 
@@ -159,6 +159,23 @@ function App() {
   });
   const [stock, setStock] = useState(restored.stock);
   const [storageWarning, setStorageWarning] = useState('');
+  const [backup, setBackup] = useState(null);
+  const [restoredRevision, setRestoredRevision] = useState(0);
+  const [backupError, setBackupError] = useState('');
+  const [readingBackup, setReadingBackup] = useState(false);
+  async function previewBackup(event) {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = '';
+    if (!file) return;
+    setBackup(null);
+    setBackupError('');
+    setReadingBackup(true);
+    try {
+      if (file.size > 1_000_000) throw Error('Backup exceeds the 1 MB limit.');
+      setBackup(parseStockBackup(await file.text()));
+    } catch (problem) { setBackupError(problem.message); }
+    finally { setReadingBackup(false); }
+  }
   const expectedStorage = useRef(restored.raw);
   const storageConflict = useRef(false);
   const initialOrSaved = useRef(restored.stock);
@@ -237,6 +254,33 @@ function App() {
         {!restored.canSave && <p role="alert" className="warning">Saved stock could not be restored safely. The original browser data has not been overwritten. You are using unsaved demo records until the storage issue is resolved.</p>}
         {storageWarning === 'conflict' && <p className="warning" role="alert">Saved stock changed in another tab. This session will not overwrite it. Your local changes are unsaved; reload to use the latest saved records.</p>}
         {storageWarning === 'unavailable' && <p className="warning" role="alert">Browser storage is unavailable. Changes will be lost on refresh.</p>}
+        <section className="panel" aria-labelledby="backup-heading">
+          <h2 id="backup-heading">Local stock backup</h2>
+          <p className="muted">Download all demo records, including unsaved changes. A backup can replace this session's stock after preview; it does not merge histories.</p>
+          <button type="button" className="secondary" onClick={() => {
+            try { records.downloadText('textile-stock-backup.json', makeStockBackup(stock), 'application/json'); setBackupError(''); }
+            catch (problem) { setBackupError(problem.message); }
+          }}>Download stock backup (JSON)</button>
+          <label>Preview stock backup
+            <input type="file" accept=".json,application/json" disabled={readingBackup || backup !== null} onChange={previewBackup} />
+          </label>
+          {readingBackup && <p role="status">Reading backup…</p>}
+          {backupError && <p className="warning" role="alert">{backupError}</p>}
+          {backup && <div>
+            <p role="status">Backup: {backup.lots.length} lots, {backup.invoices.length} invoices, {backup.receipts.length} receipts. Current session: {stock.lots.length} lots, {stock.invoices.length} invoices, {(stock.receipts ?? []).length} receipts.</p>
+            <p className="muted">Download your current backup first if needed. Replacing the session clears the invoice draft. Storage protection still applies.</p>
+            <button type="button" className="secondary" onClick={() => {
+              setStock(backup);
+              setRestoredRevision(value => value + 1);
+              setDraft([{ id: nextLine.current++, lotId: '', raw: '' }]);
+              setReference('');
+              setError('');
+              setNotice('Stock backup loaded into this session.');
+              setBackup(null);
+            }}>Replace demo records with preview</button>
+            <button type="button" className="text-button" onClick={() => setBackup(null)}>Cancel preview</button>
+          </div>}
+        </section>
         <section className="metrics" aria-label="Workflow overview">
           <div><span>Lots in stock</span><strong>{stock.lots.filter((lot) => lot.quantity > 0).length}</strong></div>
           <div><span>Invoices issued</span><strong>{stock.invoices.length}</strong></div>
@@ -246,8 +290,8 @@ function App() {
         <div className="work-grid">
           <section className="panel" aria-labelledby="inventory-heading">
             <div className="panel-header"><p className="kicker">01 / Inventory</p><h2 id="inventory-heading">Stock by lot</h2><p className="muted">Available quantity and the current rate for each lot.</p></div>
-            <StockTable lots={stock.lots} receipts={stock.receipts ?? []} invoices={stock.invoices} />
-            <StockReceiptForm stock={stock} onReceive={setStock} />
+            <StockTable key={restoredRevision} lots={stock.lots} receipts={stock.receipts ?? []} invoices={stock.invoices} />
+            <StockReceiptForm key={restoredRevision} stock={stock} onReceive={setStock} />
           </section>
           <section className="panel" aria-labelledby="draft-heading">
             <div className="panel-header"><p className="kicker">02 / Billing</p><h2 id="draft-heading">Invoice draft</h2><p className="muted">Stock is deducted only after issuing the invoice.</p></div>
@@ -290,11 +334,11 @@ function App() {
 
         <section className="panel" aria-labelledby="history-heading">
           <div className="panel-header"><p className="kicker">03 / Records</p><h2 id="history-heading">Invoice history</h2></div>
-          <InvoiceHistory invoices={stock.invoices} />
+          <InvoiceHistory key={restoredRevision} invoices={stock.invoices} />
         </section>
         <section className="panel" aria-labelledby="receipt-history-heading">
           <div className="panel-header"><p className="kicker">04 / Records</p><h2 id="receipt-history-heading">Stock receipts</h2></div>
-          <ReceiptHistory receipts={stock.receipts ?? []} lots={stock.lots} />
+          <ReceiptHistory key={restoredRevision} receipts={stock.receipts ?? []} lots={stock.lots} />
         </section>
         <footer>Synthetic data only. This demo stores records in this browser. No payments or tax calculations.</footer>
       </main>
