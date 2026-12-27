@@ -19,6 +19,13 @@ export function parseQuantity(text) {
   return value > 0 ? value : null;
 }
 
+// A filter threshold may be zero, even though stock movements must be positive.
+export function parseStockThreshold(text) {
+  if (typeof text !== 'string') return null;
+  if (/^0{1,6}(?:\.0{1,3})?$/.test(text.trim())) return 0;
+  return parseQuantity(text);
+}
+
 export function lineSubtotal(quantity, rate) {
   // Multiply in integer units, rounding half up to the nearest paise per line.
   const paise = (BigInt(quantity) * BigInt(rate) + 500n) / 1000n;

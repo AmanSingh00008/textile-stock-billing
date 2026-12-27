@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { availableForLine, finalizeInvoice, inr, initialStock, parseQuantity, restoreStock, receiveStock, reviewDraft, persistStockIfUnchanged, units, makeStockBackup, parseStockBackup } from './stock.js';
+import { availableForLine, finalizeInvoice, inr, initialStock, parseQuantity, parseStockThreshold, restoreStock, receiveStock, reviewDraft, persistStockIfUnchanged, units, makeStockBackup, parseStockBackup } from './stock.js';
 import * as records from './records.js';
 import './styles.css';
 
@@ -11,7 +11,7 @@ function StockTable({ lots, receipts, invoices }) {
   const [unit, setUnit] = useState('');
   const [outOfStock, setOutOfStock] = useState(false);
   const [threshold, setThreshold] = useState('');
-  const maximum = threshold.trim() === '0' ? 0 : parseQuantity(threshold);
+  const maximum = parseStockThreshold(threshold);
   const shownLots = records.sortLots(records.prioritizeLots(records.filterBelowQuantity(records.filterUnit(records.searchLots(lots, query), unit),unit,maximum), outOfStock), sort);
   return (
     <>

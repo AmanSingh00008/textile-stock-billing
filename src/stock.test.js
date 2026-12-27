@@ -170,3 +170,14 @@ test('portable backup rejects unrecognized files, tampered totals and oversized 
   assert.throws(() => parseStockBackup('{'), /JSON/);
   assert.throws(() => parseStockBackup('é'.repeat(500001)), /1 MB/);
 });
+
+import { parseStockThreshold } from './stock.js';
+test('low-stock threshold accepts all valid decimal spellings of zero without changing receipt validation', () => {
+  for (const value of ['0','000',' 0.00 ','000000.000']) {
+    assert.equal(parseStockThreshold(value), 0);
+    assert.equal(parseQuantity(value), null);
+  }
+  assert.equal(parseStockThreshold('0.001'),1);
+  assert.equal(parseStockThreshold('12.5'),12500);
+  for (const value of ['', '0.', '0.0000','-0','1e0','0000000',0]) assert.equal(parseStockThreshold(value),null);
+});
