@@ -89,15 +89,17 @@ function StockReceiptForm({ stock, onReceive }) {
 }
 
 function ReceiptHistory({ receipts, lots }) {
+  const [query, setQuery] = useState('');
   const [selectedLot, setSelectedLot] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [oldest, setOldest] = useState(false);
-  const shownReceipts = records.sortByRecordDate(records.filterByDate(records.filterReceipts(receipts, selectedLot), 'receivedAt', from, to), 'receivedAt', oldest);
+  const shownReceipts = records.sortByRecordDate(records.filterByDate(records.filterReceipts(records.searchReceipts(receipts, lots, query), selectedLot), 'receivedAt', from, to), 'receivedAt', oldest);
   if (!receipts.length) return <p className="muted empty">No stock receipts yet.</p>;
   return (
     <>
       <div className="record-filter">
+        <label>Find receipts <input type="search" value={query} onChange={event=>setQuery(event.target.value)} placeholder="Lot, material or shade" /></label>
         <label>Receipts by lot <select value={selectedLot} onChange={(event) => setSelectedLot(event.target.value)}>
           <option value="">All lots</option>
           {lots.map(({ id, name }) => <option key={id} value={id}>{id} · {name}</option>)}
@@ -107,8 +109,8 @@ function ReceiptHistory({ receipts, lots }) {
         <p className="muted">Visible receipts: {units(records.receiptTotals(shownReceipts).m)} m · {units(records.receiptTotals(shownReceipts).kg)} kg</p>
         <label className="availability-filter"><input type="checkbox" checked={oldest} onChange={event=>setOldest(event.target.checked)} /> Oldest first</label>
         <button type="button" className="secondary" disabled={!shownReceipts.length} onClick={() => records.downloadCsv('demo-receipts.csv', records.receiptCsv(shownReceipts))}>Download visible receipts (CSV)</button>
-        <button type="button" className="secondary" onClick={()=>{setSelectedLot("");setFrom("");setTo("");setOldest(false);}}>Clear receipt filters</button>
-        <p className="muted" role="status">{shownReceipts.length ? `${shownReceipts.length} receipts shown.` : 'No receipts for this lot.'}</p>
+        <button type="button" className="secondary" onClick={()=>{setQuery("");setSelectedLot("");setFrom("");setTo("");setOldest(false);}}>Clear receipt filters</button>
+        <p className="muted" role="status">{shownReceipts.length ? `${shownReceipts.length} receipts shown.` : 'No receipts match these filters.'}</p>
       </div>
     <ul className="history">{shownReceipts.map(({ lotId, quantity, unit, receivedAt }, index) => (
       <li key={index}>

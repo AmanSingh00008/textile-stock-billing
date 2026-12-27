@@ -156,3 +156,11 @@ test('movement index aggregates each receipt and repeated invoice line once in e
   assert.deepEqual(index.get('C'), {received:0n,billed:1n});
   assert.deepEqual(records.stockMovementForLot('D', [], []), {received:0n,billed:0n});
 });
+
+test('receipt search matches lot metadata and composes with exact lot and UTC date filters', () => {
+  const receipts = [{lotId:'CT-2401',quantity:20,receivedAt:0},{lotId:'LN-2402',quantity:30,receivedAt:86400000},{lotId:'CT-2401',quantity:40,receivedAt:86400000}];
+  const matching = records.searchReceipts(receipts, initialStock.lots, 'cotton ＩＮＤＩＧＯ');
+  assert.deepEqual(matching,[receipts[0],receipts[2]]);
+  assert.deepEqual(records.filterReceipts(matching,'LN-2402'),[]);
+  assert.deepEqual(records.filterByDate(matching,'receivedAt','1970-01-02','1970-01-02'),[receipts[2]]);
+});

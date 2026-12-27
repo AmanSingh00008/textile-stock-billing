@@ -13,6 +13,11 @@ export function searchInvoices(invoices, query) {
     matchesSearch(query, [id, reference, ...lines.flatMap(({ lotId, name, shade }) => [lotId, name, shade])]));
 }
 
+export function searchReceipts(receipts, lots, query) {
+  const matchingLots = new Set(searchLots(lots, query).map(lot => lot.id));
+  return receipts.filter(receipt => matchingLots.has(receipt.lotId));
+}
+
 export function filterReceipts(receipts, lotId) {
   return lotId ? receipts.filter((receipt) => receipt.lotId === lotId) : receipts;
 }
