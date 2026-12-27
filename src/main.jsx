@@ -137,6 +137,7 @@ function InvoiceHistory({ invoices }) {
         <label>Issued through (UTC) <input type="date" min={from || undefined} value={to} onChange={event => { const [start,end] = records.updateDateRange(from,to,'to',event.target.value); setFrom(start); setTo(end); }} /></label>
         <label className="availability-filter"><input type="checkbox" checked={oldest} onChange={event=>setOldest(event.target.checked)} /> Oldest first</label>
         <button type="button" className="secondary" disabled={!shownInvoices.length} onClick={() => records.downloadCsv('demo-invoices.csv', records.invoiceCsv(shownInvoices))}>Download visible invoice lines (CSV)</button>
+        <button type="button" className="secondary" disabled={!shownInvoices.length} onClick={() => records.downloadCsv('demo-invoice-summary.csv', records.invoiceSummaryCsv(shownInvoices))}>Download visible invoice totals (CSV)</button>
         <p className="muted">Visible billed quantities: {units(records.billedQuantities(shownInvoices).m)} m · {units(records.billedQuantities(shownInvoices).kg)} kg</p>
         <button type="button" className="secondary" onClick={()=>{setQuery("");setFrom("");setTo("");setOldest(false);}}>Clear invoice filters</button>
         <p className="muted" role="status">{shownInvoices.length ? `${shownInvoices.length} invoices shown · ${inr(records.invoiceTotal(shownInvoices))} billed.` : 'No invoices match this search.'}</p>

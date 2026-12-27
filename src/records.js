@@ -73,6 +73,16 @@ export function invoiceCsv(invoices) {
   for (const inv of invoices) for (const line of inv.lines) rows.push([inv.id, inv.reference, new Date(inv.issuedAt).toISOString(), line.lotId, line.name, line.shade, line.unit, line.quantity, line.rate, line.subtotal]);
   return rows.map(row => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }
+// One row per invoice for reconciliation; line exports retain item-level detail.
+export function invoiceSummaryCsv(invoices) {
+  const rows = [['Invoice','Reference','Issued UTC','Lines','Metres (thousandths)','Kilograms (thousandths)','Total (paise)']];
+  for (const invoice of invoices) {
+    const quantity = billedQuantities([invoice]);
+    rows.push([invoice.id, invoice.reference, new Date(invoice.issuedAt).toISOString(), invoice.lines.length, quantity.m, quantity.kg, invoice.total]);
+  }
+  return rows.map(row => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
+}
+
 export function downloadText(name, content, mime) {
   const url = URL.createObjectURL(new Blob([content], {type:mime}));
   const link = document.createElement('a');

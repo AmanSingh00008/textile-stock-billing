@@ -164,3 +164,15 @@ test('receipt search matches lot metadata and composes with exact lot and UTC da
   assert.deepEqual(records.filterReceipts(matching,'LN-2402'),[]);
   assert.deepEqual(records.filterByDate(matching,'receivedAt','1970-01-02','1970-01-02'),[receipts[2]]);
 });
+
+import { invoiceSummaryCsv } from './records.js';
+test('invoice summary reports one row per invoice with separate units and exact total', () => {
+  const invoice = { id:'TX-0001', reference:'＝FORMULA', issuedAt:0, total:12345,
+    lines:[{unit:'m',quantity:250},{unit:'kg',quantity:125},{unit:'m',quantity:750}] };
+  const csv=invoiceSummaryCsv([invoice,{...invoice,id:'TX-0002',total:1,lines:[{unit:'kg',quantity:5}]}]);
+  const rows=csv.trimEnd().split('\r\n');
+  assert.equal(rows.length,3);
+  assert.equal(rows[1],'"TX-0001","\'＝FORMULA","1970-01-01T00:00:00.000Z","3","1000","125","12345"');
+  assert.equal(rows[2],'"TX-0002","\'＝FORMULA","1970-01-01T00:00:00.000Z","1","0","5","1"');
+  assert.equal(invoiceSummaryCsv([]).trimEnd().split('\r\n').length,1);
+});
