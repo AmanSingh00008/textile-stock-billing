@@ -147,6 +147,10 @@ function InvoiceHistory({ invoices }) {
         <details>
           <summary>{invoice.id} · {invoice.reference} · {inr(invoice.total)}</summary>
           <p className="muted"><time dateTime={new Date(invoice.issuedAt).toISOString()}>{records.formatRecordUtc(invoice.issuedAt)}</time> · Demo invoice</p>
+          <button type="button" className="secondary" onClick={() => {
+            const { name, csv } = records.invoiceDownload(invoice);
+            records.downloadCsv(name, csv);
+          }}>Download {invoice.id} lines (CSV)</button>
           <ul>{invoice.lines.map((line, index) => (
             <li key={index}>{line.lotId} {line.name} ({line.shade}): {units(line.quantity)} {line.unit} × {inr(line.rate)} = {inr(line.subtotal)}</li>
           ))}</ul>

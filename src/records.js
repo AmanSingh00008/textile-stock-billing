@@ -89,6 +89,10 @@ export function downloadText(name, content, mime) {
   link.href = url; link.download = name; document.body.append(link); link.click(); link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+// A record-level export leaves the surrounding history filter unchanged.
+export function invoiceDownload(invoice) {
+  return { name: 'demo-' + invoice.id + '.csv', csv: invoiceCsv([invoice]) };
+}
 export function downloadCsv(name, content) {
   downloadText(name, content, 'text/csv;charset=utf-8');
 }

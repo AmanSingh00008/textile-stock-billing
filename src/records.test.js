@@ -176,3 +176,15 @@ test('invoice summary reports one row per invoice with separate units and exact 
   assert.equal(rows[2],'"TX-0002","\'＝FORMULA","1970-01-01T00:00:00.000Z","1","0","5","1"');
   assert.equal(invoiceSummaryCsv([]).trimEnd().split('\r\n').length,1);
 });
+
+test('record-level invoice download names the selected invoice and includes only its exact lines', () => {
+  const first = finalizeInvoice(initialStock, [{lotId:'CT-2401',quantity:125}], 'First', 1);
+  const both = finalizeInvoice(first,[{lotId:'VS-2403',quantity:250},{lotId:'CT-2401',quantity:500}], 'Second', 2);
+  const download = records.invoiceDownload(both.invoices[0]);
+  assert.equal(download.name,'demo-TX-0002.csv');
+  assert.equal(download.csv,records.invoiceCsv([both.invoices[0]]));
+  assert.doesNotMatch(download.csv,/TX-0001|First/);
+  assert.match(download.csv,/"250","32000","8000"/);
+  assert.match(download.csv,/"500","18500","9250"/);
+  assert.equal(download.csv.split('\r\n').length,4);
+});
