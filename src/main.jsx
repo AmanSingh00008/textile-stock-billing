@@ -1,10 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { availableForLine, finalizeInvoice, inr, initialStock, parseQuantity, restoreStock, receiveStock, reviewDraft, persistStockIfUnchanged, units, makeStockBackup, parseStockBackup } from './stock.js';
 import * as records from './records.js';
 import './styles.css';
 
 function StockTable({ lots, receipts, invoices }) {
+  const movement = useMemo(() => records.stockMovementIndex(receipts, invoices), [receipts, invoices]);
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState('default');
   const [unit, setUnit] = useState('');
@@ -36,7 +37,7 @@ function StockTable({ lots, receipts, invoices }) {
             <td><strong>{lot.name}</strong><span className="shade">{lot.shade}</span></td>
             <td>{lot.quantity ? units(lot.quantity) + ' ' + lot.unit : <span className="pill">Out of stock</span>}</td>
             <td>{inr(lot.rate)} / {lot.unit}</td>
-            <td>{units(records.stockMovementForLot(lot.id, receipts, invoices).received)} / {units(records.stockMovementForLot(lot.id, receipts, invoices).billed)} {lot.unit}</td>
+            <td>{units(movement.get(lot.id)?.received ?? 0n)} / {units(movement.get(lot.id)?.billed ?? 0n)} {lot.unit}</td>
           </tr>
         ))}</tbody>
       </table>

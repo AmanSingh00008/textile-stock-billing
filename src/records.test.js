@@ -147,3 +147,12 @@ test('visible stock export matches exact per-lot movement and valuation on scree
  const exact=records.stockCsv([lot],[{lotId:lot.id,quantity:Number.MAX_SAFE_INTEGER},{lotId:lot.id,quantity:2}],[]);
  assert.ok(exact.includes('"9007199254740993"'));
 });
+
+test('movement index aggregates each receipt and repeated invoice line once in exact units', () => {
+  const huge = Number.MAX_SAFE_INTEGER;
+  const index = records.stockMovementIndex([{lotId:'A',quantity:huge},{lotId:'A',quantity:1},{lotId:'B',quantity:5}], [{lines:[{lotId:'A',quantity:3},{lotId:'A',quantity:4},{lotId:'C',quantity:1}]}]);
+  assert.deepEqual(index.get('A'), {received: BigInt(huge)+1n, billed:7n});
+  assert.deepEqual(index.get('B'), {received:5n,billed:0n});
+  assert.deepEqual(index.get('C'), {received:0n,billed:1n});
+  assert.deepEqual(records.stockMovementForLot('D', [], []), {received:0n,billed:0n});
+});

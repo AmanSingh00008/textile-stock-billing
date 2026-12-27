@@ -87,8 +87,9 @@ export function stockValue(lots) {
 
 export function stockCsv(lots, receipts = [], invoices = []) {
   const rows = [['Lot','Material','Shade','Unit','Available (thousandths)','Rate (paise)','Received (thousandths)','Billed (thousandths)','Stock value (paise)']];
+  const index = stockMovementIndex(receipts, invoices);
   for (const lot of lots) {
-    const movement = stockMovementForLot(lot.id, receipts, invoices);
+    const movement = index.get(lot.id) ?? {received: 0n, billed: 0n};
     rows.push([lot.id,lot.name,lot.shade,lot.unit,lot.quantity,lot.rate,movement.received,movement.billed,stockValue([lot])]);
   }
   return rows.map(row=>row.map(csvCell).join(',')).join('\r\n') + '\r\n';
@@ -104,10 +105,21 @@ export function billedQuantities(invoices) {
   }, { m:0n, kg:0n });
 }
 
+// Index movement once so large histories are not scanned again for every stock row.
+export function stockMovementIndex(receipts, invoices) {
+  const index = new Map();
+  function add(lotId, key, quantity) {
+    const total = index.get(lotId) ?? {received: 0n, billed: 0n};
+    total[key] += BigInt(quantity);
+    index.set(lotId, total);
+  }
+  for (const receipt of receipts) add(receipt.lotId, 'received', receipt.quantity);
+  for (const invoice of invoices) for (const line of invoice.lines) add(line.lotId, 'billed', line.quantity);
+  return index;
+}
+
 export function stockMovementForLot(lotId, receipts, invoices) {
-  const received = receipts.filter(row=>row.lotId===lotId).reduce((sum,row)=>sum+BigInt(row.quantity),0n);
-  const billed = invoices.flatMap(invoice=>invoice.lines).filter(line=>line.lotId===lotId).reduce((sum,line)=>sum+BigInt(line.quantity),0n);
-  return {received,billed};
+  return stockMovementIndex(receipts, invoices).get(lotId) ?? {received: 0n, billed: 0n};
 }
 
 export function filterBelowQuantity(lots, unit, maximum) {
