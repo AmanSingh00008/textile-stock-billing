@@ -181,3 +181,32 @@ test('low-stock threshold accepts all valid decimal spellings of zero without ch
   assert.equal(parseStockThreshold('12.5'),12500);
   for (const value of ['', '0.', '0.0000','-0','1e0','0000000',0]) assert.equal(parseStockThreshold(value),null);
 });
+
+import { hasUnsavedStockWork, warnBeforeLeaving } from './stock.js';
+test('unsaved warning covers drafts and changed finalized records but clears after a save', () => {
+  const blank = [{lotId:'',raw:''}];
+  assert.equal(hasUnsavedStockWork(initialStock, initialStock, '', blank), false);
+  assert.equal(hasUnsavedStockWork(initialStock, initialStock, 'Order A', blank), true);
+  assert.equal(hasUnsavedStockWork(initialStock, initialStock, '', [{lotId:'CT-2401', raw:''}]), true);
+  assert.equal(hasUnsavedStockWork(initialStock, initialStock, '', [{lotId:'', raw:'1.2'}]), true);
+  const received = receiveStock(initialStock, 'CT-2401', '1', 0);
+  assert.equal(hasUnsavedStockWork(received, initialStock, '', blank), true);
+  assert.equal(hasUnsavedStockWork(received, received, '', blank), false);
+});
+test('beforeunload warning can be installed and removed without duplicating listeners', () => {
+  const listeners = new Map();
+  const target = {
+    addEventListener: (name, listener) => listeners.set(name, listener),
+    removeEventListener: (name, listener) => {
+      assert.equal(listeners.get(name), listener);
+      listeners.delete(name);
+    },
+  };
+  const remove = warnBeforeLeaving(target);
+  const event = {preventDefault() { this.defaultPrevented = true; }};
+  listeners.get('beforeunload')(event);
+  assert.equal(event.defaultPrevented, true);
+  assert.equal(event.returnValue, true);
+  remove();
+  assert.equal(listeners.size, 0);
+});

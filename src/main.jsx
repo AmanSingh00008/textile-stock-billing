@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { availableForLine, finalizeInvoice, inr, initialStock, parseQuantity, parseStockThreshold, restoreStock, receiveStock, reviewDraft, persistStockIfUnchanged, units, makeStockBackup, parseStockBackup } from './stock.js';
+import { availableForLine, finalizeInvoice, inr, initialStock, parseQuantity, parseStockThreshold, restoreStock, hasUnsavedStockWork, warnBeforeLeaving, receiveStock, reviewDraft, persistStockIfUnchanged, units, makeStockBackup, parseStockBackup } from './stock.js';
 import * as records from './records.js';
 import './styles.css';
 
@@ -209,6 +209,13 @@ function App() {
       } else setStorageWarning('unavailable');
     } catch { setStorageWarning('unavailable'); }
   }, [stock, restored.canSave]);
+
+  // This follows the persistence effect, which advances the saved reference if
+  // writing succeeds. A conflict or unavailable store leaves the reference old.
+  useEffect(() => {
+    if (!hasUnsavedStockWork(stock, initialOrSaved.current, reference, draft)) return;
+    return warnBeforeLeaving(window);
+  }, [stock, reference, draft]);
 
   function editLine(id, property, value) {
     setDraft((current) => current.map((line) => line.id === id ? { ...line, [property]: value } : line));

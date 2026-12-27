@@ -207,3 +207,19 @@ export function parseStockBackup(raw) {
   if (!stock) throw Error('Backup contains invalid stock, receipts or billing records.');
   return stock;
 }
+
+// Warn only for edits not represented by the last saved snapshot. Draft lines are
+// intentionally not persisted, even when saving finalized records succeeds.
+export function hasUnsavedStockWork(stock, savedStock, reference, draft) {
+  return stock !== savedStock || reference !== '' ||
+    draft.some(line => line.lotId !== '' || line.raw !== '');
+}
+
+export function warnBeforeLeaving(target) {
+  function beforeUnload(event) {
+    event.preventDefault();
+    event.returnValue = true;
+  }
+  target.addEventListener('beforeunload', beforeUnload);
+  return () => target.removeEventListener('beforeunload', beforeUnload);
+}
