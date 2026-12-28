@@ -46,9 +46,8 @@ function StockTable({ lots, receipts, invoices }) {
   );
 }
 
-function StockReceiptForm({ stock, onReceive }) {
+function StockReceiptForm({ stock, onReceive, raw, setRaw }) {
   const [lotId, setLotId] = useState('');
-  const [raw, setRaw] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const lot = stock.lots.find((entry) => entry.id === lotId);
@@ -188,6 +187,7 @@ function App() {
   const storageConflict = useRef(false);
   const initialOrSaved = useRef(restored.stock);
   const [reference, setReference] = useState('');
+  const [receiptQuantity, setReceiptQuantity] = useState('');
   const [draft, setDraft] = useState([{ id: 1, lotId: '', raw: '' }]);
   const nextLine = useRef(2);
   const [error, setError] = useState('');
@@ -217,9 +217,9 @@ function App() {
   // This follows the persistence effect, which advances the saved reference if
   // writing succeeds. A conflict or unavailable store leaves the reference old.
   useEffect(() => {
-    if (!hasUnsavedStockWork(stock, initialOrSaved.current, reference, draft)) return;
+    if (!hasUnsavedStockWork(stock, initialOrSaved.current, reference, draft, receiptQuantity)) return;
     return warnBeforeLeaving(window);
-  }, [stock, reference, draft]);
+  }, [stock, reference, draft, receiptQuantity]);
 
   function editLine(id, property, value) {
     setDraft((current) => current.map((line) => line.id === id ? { ...line, [property]: value } : line));
@@ -283,12 +283,13 @@ function App() {
           {backupError && <p className="warning" role="alert">{backupError}</p>}
           {backup && <div>
             <p role="status">Backup: {backup.lots.length} lots, {backup.invoices.length} invoices, {backup.receipts.length} receipts. Current session: {stock.lots.length} lots, {stock.invoices.length} invoices, {(stock.receipts ?? []).length} receipts.</p>
-            <p className="muted">Download your current backup first if needed. Replacing the session clears the invoice draft. Storage protection still applies.</p>
+            <p className="muted">Download your current backup first if needed. Replacing the session clears invoice and receipt drafts. Storage protection still applies.</p>
             <button type="button" className="secondary" onClick={() => {
               setStock(backup);
               setRestoredRevision(value => value + 1);
               setDraft([{ id: nextLine.current++, lotId: '', raw: '' }]);
               setReference('');
+              setReceiptQuantity('');
               setError('');
               setNotice('Stock backup loaded into this session.');
               setBackup(null);
@@ -306,7 +307,7 @@ function App() {
           <section className="panel" aria-labelledby="inventory-heading">
             <div className="panel-header"><p className="kicker">01 / Inventory</p><h2 id="inventory-heading">Stock by lot</h2><p className="muted">Available quantity and the current rate for each lot.</p></div>
             <StockTable key={restoredRevision} lots={stock.lots} receipts={stock.receipts ?? []} invoices={stock.invoices} />
-            <StockReceiptForm key={restoredRevision} stock={stock} onReceive={setStock} />
+            <StockReceiptForm key={restoredRevision} stock={stock} onReceive={setStock} raw={receiptQuantity} setRaw={setReceiptQuantity} />
           </section>
           <section className="panel" aria-labelledby="draft-heading">
             <div className="panel-header"><p className="kicker">02 / Billing</p><h2 id="draft-heading">Invoice draft</h2><p className="muted">Stock is deducted only after issuing the invoice.</p></div>

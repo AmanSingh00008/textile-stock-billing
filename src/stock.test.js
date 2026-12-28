@@ -210,3 +210,11 @@ test('beforeunload warning can be installed and removed without duplicating list
   remove();
   assert.equal(listeners.size, 0);
 });
+
+
+test('unsaved receipt quantity triggers leave warning until cleared after receipt or reset', () => {
+  const blank = [{lotId:'',raw:''}];
+  assert.equal(hasUnsavedStockWork(initialStock, initialStock, '', blank, '2.5'), true);
+  assert.equal(hasUnsavedStockWork(initialStock, initialStock, '', blank, '0.'), true);
+  assert.equal(hasUnsavedStockWork(initialStock, initialStock, '', blank, ''), false);
+});

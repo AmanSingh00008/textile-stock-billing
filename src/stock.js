@@ -210,8 +210,8 @@ export function parseStockBackup(raw) {
 
 // Warn only for edits not represented by the last saved snapshot. Draft lines are
 // intentionally not persisted, even when saving finalized records succeeds.
-export function hasUnsavedStockWork(stock, savedStock, reference, draft) {
-  return stock !== savedStock || reference !== '' ||
+export function hasUnsavedStockWork(stock, savedStock, reference, draft, receiptQuantity = '') {
+  return stock !== savedStock || reference !== '' || receiptQuantity !== '' ||
     draft.some(line => line.lotId !== '' || line.raw !== '');
 }
 
