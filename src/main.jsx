@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { availableForLine, finalizeInvoice, inr, initialStock, parseQuantity, parseStockThreshold, restoreStock, hasUnsavedStockWork, warnBeforeLeaving, receiveStock, reviewDraft, persistStockIfUnchanged, units, makeStockBackup, parseStockBackup } from './stock.js';
+import { addStockLot, emptyLotForm, availableForLine, finalizeInvoice, inr, initialStock, parseQuantity, parseStockThreshold, restoreStock, hasUnsavedStockWork, warnBeforeLeaving, receiveStock, reviewDraft, persistStockIfUnchanged, units, makeStockBackup, parseStockBackup } from './stock.js';
 import * as records from './records.js';
 import './styles.css';
 
@@ -45,6 +45,44 @@ function StockTable({ lots, receipts, invoices }) {
     </div>
     </>
   );
+}
+
+function AddLotForm({ stock, form, setForm, onAdd }) {
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const update = key => event => {
+    setForm(current => ({ ...current, [key]: event.target.value }));
+    setError('');
+    setNotice('');
+  };
+  function submit(event) {
+    event.preventDefault();
+    try {
+      const next = addStockLot(stock, form);
+      onAdd(next);
+      setForm(emptyLotForm);
+      setError('');
+      setNotice(next.lots.at(-1).id + ' registered with zero stock. Receive material separately.');
+    } catch (problem) {
+      setError(problem.message);
+      setNotice('');
+    }
+  }
+  return <form className="receipt-form" onSubmit={submit}>
+    <h3>Register a demo lot</h3>
+    <p className="muted">Set the material and rate first, then record a stock receipt.</p>
+    <div className="fields">
+      <label>New lot ID<input value={form.id} onChange={update('id')} maxLength={24} required placeholder="DM-1001" /></label>
+      <label>Material<input value={form.name} onChange={update('name')} maxLength={60} required /></label>
+      <label>Shade<input value={form.shade} onChange={update('shade')} maxLength={40} required /></label>
+      <label>Stock unit<select value={form.unit} onChange={update('unit')}><option value="m">Metres</option><option value="kg">Kilograms</option></select></label>
+      <label>Rate per {form.unit} (INR)<input value={form.rawRate} onChange={update('rawRate')} inputMode="decimal" maxLength={10} required placeholder="100.00" /></label>
+    </div>
+    {error && <p className="warning" role="alert">{error}</p>}
+    <button type="submit" className="secondary">Register lot</button>
+    <button type="button" className="text-button" onClick={() => { setForm(emptyLotForm); setError(''); setNotice(''); }}>Clear registration draft</button>
+    <p role="status" className="muted">{notice}</p>
+  </form>;
 }
 
 function StockReceiptForm({ stock, onReceive, raw, setRaw }) {
@@ -189,6 +227,7 @@ function App() {
   const initialOrSaved = useRef(restored.stock);
   const [reference, setReference] = useState('');
   const [receiptQuantity, setReceiptQuantity] = useState('');
+  const [lotForm, setLotForm] = useState(emptyLotForm);
   const [draft, setDraft] = useState([{ id: 1, lotId: '', raw: '' }]);
   const nextLine = useRef(2);
   const [error, setError] = useState('');
@@ -218,9 +257,9 @@ function App() {
   // This follows the persistence effect, which advances the saved reference if
   // writing succeeds. A conflict or unavailable store leaves the reference old.
   useEffect(() => {
-    if (!hasUnsavedStockWork(stock, initialOrSaved.current, reference, draft, receiptQuantity)) return;
+    if (!hasUnsavedStockWork(stock, initialOrSaved.current, reference, draft, receiptQuantity, lotForm)) return;
     return warnBeforeLeaving(window);
-  }, [stock, reference, draft, receiptQuantity]);
+  }, [stock, reference, draft, receiptQuantity, lotForm]);
 
   function editLine(id, property, value) {
     setDraft((current) => current.map((line) => line.id === id ? { ...line, [property]: value } : line));
@@ -291,6 +330,7 @@ function App() {
               setDraft([{ id: nextLine.current++, lotId: '', raw: '' }]);
               setReference('');
               setReceiptQuantity('');
+              setLotForm(emptyLotForm);
               setError('');
               setNotice('Stock backup loaded into this session.');
               setBackup(null);
@@ -307,8 +347,9 @@ function App() {
         <div className="work-grid">
           <section className="panel" aria-labelledby="inventory-heading">
             <div className="panel-header"><p className="kicker">01 / Inventory</p><h2 id="inventory-heading">Stock by lot</h2><p className="muted">Available quantity and the current rate for each lot.</p></div>
-            <StockTable key={restoredRevision} lots={stock.lots} receipts={stock.receipts ?? []} invoices={stock.invoices} />
-            <StockReceiptForm key={restoredRevision} stock={stock} onReceive={setStock} raw={receiptQuantity} setRaw={setReceiptQuantity} />
+            <StockTable key={"stock-" + restoredRevision} lots={stock.lots} receipts={stock.receipts ?? []} invoices={stock.invoices} />
+            <AddLotForm key={"add-" + restoredRevision} stock={stock} form={lotForm} setForm={setLotForm} onAdd={setStock} />
+            <StockReceiptForm key={"receipt-" + restoredRevision} stock={stock} onReceive={setStock} raw={receiptQuantity} setRaw={setReceiptQuantity} />
           </section>
           <section className="panel" aria-labelledby="draft-heading">
             <div className="panel-header"><p className="kicker">02 / Billing</p><h2 id="draft-heading">Invoice draft</h2><p className="muted">Stock is deducted only after issuing the invoice.</p></div>

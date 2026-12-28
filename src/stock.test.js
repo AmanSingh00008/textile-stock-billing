@@ -218,3 +218,35 @@ test('unsaved receipt quantity triggers leave warning until cleared after receip
   assert.equal(hasUnsavedStockWork(initialStock, initialStock, '', blank, '0.'), true);
   assert.equal(hasUnsavedStockWork(initialStock, initialStock, '', blank, ''), false);
 });
+
+
+import { addStockLot, emptyLotForm, parseUnitRate } from './stock.js';
+test('registering a lot starts at zero and works through receipt, billing and restore', () => {
+  const created = addStockLot(initialStock, {id:' dm-2000 ',name:' Denim ',shade:'Blue',unit:'m',rawRate:'12.35'});
+  assert.deepEqual(created.lots.at(-1), {id:'DM-2000',name:'Denim',shade:'Blue',unit:'m',quantity:0,rate:1235});
+  assert.equal(initialStock.lots.length, 4);
+  assert.throws(() => finalizeInvoice(created,[{lotId:'DM-2000',quantity:1}],'Demo',0), /only/);
+  const received = receiveStock(created,'DM-2000','2.5',1);
+  const issued = finalizeInvoice(received,[{lotId:'DM-2000',quantity:1000}],'New lot sale',2);
+  assert.equal(issued.lots.at(-1).quantity, 1500);
+  assert.equal(issued.invoices[0].total,1235);
+  assert.deepEqual(parseStockBackup(makeStockBackup(issued)), issued);
+});
+test('lot registration rejects ambiguous identifiers and invalid rates without mutation', () => {
+  const form = {id:'dm-2000',name:'Denim',shade:'Blue',unit:'m',rawRate:'12.35'};
+  for (const invalid of [
+    {id:'ct-2401'}, {id:'  CT-2401 '}, {id:'BAD / 1'}, {id:'--'}, {id:'X'.repeat(25)},
+    {name:' '}, {shade:' '}, {name:'x'.repeat(61)}, {shade:'x'.repeat(41)}, {unit:'L'},
+    {rawRate:'0'}, {rawRate:'1.999'}, {rawRate:'1e2'}, {rawRate:'-1'}, {rawRate:123},
+  ]) assert.throws(() => addStockLot(initialStock,{...form,...invalid}));
+  assert.equal(initialStock.lots.length,4);
+  assert.equal(parseUnitRate('0.01'),1);
+  assert.equal(parseUnitRate('12.3'),1230);
+});
+test('new lot drafts trigger an unload warning until registered or cleared', () => {
+  const blank = [{lotId:'',raw:''}];
+  assert.equal(hasUnsavedStockWork(initialStock, initialStock, '', blank, '', emptyLotForm), false);
+  for (const patch of [{id:'A'},{name:'Fabric'},{shade:'Blue'},{unit:'kg'},{rawRate:'1.2'}]) {
+    assert.equal(hasUnsavedStockWork(initialStock, initialStock, '', blank, '', {...emptyLotForm,...patch}), true);
+  }
+});

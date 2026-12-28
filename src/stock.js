@@ -44,6 +44,30 @@ export function units(quantity) {
   return formatter.format(BigInt(quantity) / 1000n) + (fraction ? '.' + fraction : '');
 }
 
+// Register a new synthetic lot with zero balance; physical stock only enters via receipts.
+export const emptyLotForm = { id: '', name: '', shade: '', unit: 'm', rawRate: '' };
+
+export function parseUnitRate(raw) {
+  if (typeof raw !== 'string') return null;
+  const match = /^(\d{1,7})(?:\.(\d{1,2}))?$/.exec(raw.trim());
+  if (!match) return null;
+  const rate = Number(match[1]) * 100 + Number((match[2] ?? '').padEnd(2, '0'));
+  return rate > 0 ? rate : null;
+}
+
+export function addStockLot(stock, form) {
+  const id = typeof form.id === 'string' ? form.id.trim().toUpperCase() : '';
+  const name = typeof form.name === 'string' ? form.name.trim() : '';
+  const shade = typeof form.shade === 'string' ? form.shade.trim() : '';
+  if (!/^[A-Z0-9]+(?:-[A-Z0-9]+)*$/.test(id) || id.length > 24) throw Error('Enter a lot ID of 1–24 letters, digits or hyphen-separated segments.');
+  if (stock.lots.some(lot => lot.id.normalize('NFKC').trim().toUpperCase() === id)) throw Error('This lot ID already exists.');
+  if (!name || name.length > 60 || !shade || shade.length > 40) throw Error('Enter a material (1–60 characters) and shade (1–40 characters).');
+  if (!['m', 'kg'].includes(form.unit)) throw Error('Select metres or kilograms.');
+  const rate = parseUnitRate(form.rawRate);
+  if (rate === null) throw Error('Enter a positive INR rate with up to two decimal places.');
+  return { ...stock, lots: [...stock.lots, { id, name, shade, unit: form.unit, quantity: 0, rate }] };
+}
+
 export function reviewDraft(lots, draft) {
   if (!Array.isArray(draft) || draft.length === 0) throw Error('Add at least one invoice line.');
   const used = new Map();
@@ -210,8 +234,8 @@ export function parseStockBackup(raw) {
 
 // Warn only for edits not represented by the last saved snapshot. Draft lines are
 // intentionally not persisted, even when saving finalized records succeeds.
-export function hasUnsavedStockWork(stock, savedStock, reference, draft, receiptQuantity = '') {
-  return stock !== savedStock || reference !== '' || receiptQuantity !== '' ||
+export function hasUnsavedStockWork(stock, savedStock, reference, draft, receiptQuantity = '', lotForm = emptyLotForm) {
+  return Object.keys(emptyLotForm).some(key => lotForm[key] !== emptyLotForm[key]) || stock !== savedStock || reference !== '' || receiptQuantity !== '' ||
     draft.some(line => line.lotId !== '' || line.raw !== '');
 }
 
