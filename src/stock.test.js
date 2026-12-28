@@ -250,3 +250,28 @@ test('new lot drafts trigger an unload warning until registered or cleared', () 
     assert.equal(hasUnsavedStockWork(initialStock, initialStock, '', blank, '', {...emptyLotForm,...patch}), true);
   }
 });
+
+import {changeLotRate, emptyRateForm} from './stock.js';
+test('rate changes reprice future bills, never historical invoice lines or quantity', () => {
+  const original = finalizeInvoice(initialStock,[{lotId:'CT-2401',quantity:1000}],'Old rate',0);
+  const updated = changeLotRate(original,'CT-2401','199.95');
+  assert.equal(updated.lots[0].rate,19995);
+  assert.equal(updated.lots[0].quantity,original.lots[0].quantity);
+  assert.equal(updated.invoices,original.invoices);
+  assert.equal(updated.invoices[0].lines[0].rate,18500);
+  assert.equal(updated.invoices[0].total,18500);
+  assert.equal(original.lots[0].rate,18500);
+  const next = finalizeInvoice(updated,[{lotId:'CT-2401',quantity:1500}],'New rate',1);
+  assert.equal(next.invoices[0].total,29993);
+  assert.equal(next.invoices[1].total,18500);
+  assert.deepEqual(parseStockBackup(makeStockBackup(next)),next);
+  assert.equal(changeLotRate(updated,'CT-2401','199.95'),updated);
+});
+test('rate change rejects an unknown lot and invalid or unrepresentable price', () => {
+  assert.throws(()=>changeLotRate(initialStock,'NOT-HERE','1.00'),/existing lot/);
+  for(const rate of ['0','-1','1e2','12.345','',100,'99999999']) {
+    assert.throws(()=>changeLotRate(initialStock,'CT-2401',rate),/positive INR rate/);
+  }
+  assert.equal(hasUnsavedStockWork(initialStock,initialStock,'',[{lotId:'',raw:''}],'',emptyLotForm,{lotId:'CT-2401',rawRate:'12.3'}),true);
+  assert.equal(hasUnsavedStockWork(initialStock,initialStock,'',[{lotId:'',raw:''}],'',emptyLotForm,emptyRateForm),false);
+});

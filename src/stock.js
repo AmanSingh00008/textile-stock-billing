@@ -68,6 +68,17 @@ export function addStockLot(stock, form) {
   return { ...stock, lots: [...stock.lots, { id, name, shade, unit: form.unit, quantity: 0, rate }] };
 }
 
+// Update the quoted rate for future invoices without touching stock or historical bills.
+export const emptyRateForm = { lotId: '', rawRate: '' };
+export function changeLotRate(stock, lotId, rawRate) {
+  const lot = stock.lots.find(entry => entry.id === lotId);
+  if (!lot) throw Error('Choose an existing lot.');
+  const rate = parseUnitRate(rawRate);
+  if (rate === null) throw Error('Enter a positive INR rate with up to two decimal places.');
+  if (lot.rate === rate) return stock;
+  return { ...stock, lots: stock.lots.map(entry => entry.id === lotId ? { ...entry, rate } : entry) };
+}
+
 export function reviewDraft(lots, draft) {
   if (!Array.isArray(draft) || draft.length === 0) throw Error('Add at least one invoice line.');
   const used = new Map();
@@ -234,8 +245,8 @@ export function parseStockBackup(raw) {
 
 // Warn only for edits not represented by the last saved snapshot. Draft lines are
 // intentionally not persisted, even when saving finalized records succeeds.
-export function hasUnsavedStockWork(stock, savedStock, reference, draft, receiptQuantity = '', lotForm = emptyLotForm) {
-  return Object.keys(emptyLotForm).some(key => lotForm[key] !== emptyLotForm[key]) || stock !== savedStock || reference !== '' || receiptQuantity !== '' ||
+export function hasUnsavedStockWork(stock, savedStock, reference, draft, receiptQuantity = '', lotForm = emptyLotForm, rateForm = emptyRateForm) {
+  return rateForm.rawRate !== '' || Object.keys(emptyLotForm).some(key => lotForm[key] !== emptyLotForm[key]) || stock !== savedStock || reference !== '' || receiptQuantity !== '' ||
     draft.some(line => line.lotId !== '' || line.raw !== '');
 }
 
