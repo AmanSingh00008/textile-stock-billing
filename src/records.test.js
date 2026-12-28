@@ -188,3 +188,19 @@ test('record-level invoice download names the selected invoice and includes only
   assert.match(download.csv,/"500","18500","9250"/);
   assert.equal(download.csv.split('\r\n').length,4);
 });
+
+
+test('per-lot movement ledger combines receipts and billed lines chronologically for reconciliation', () => {
+  const receiptA = {lotId:'CT-2401',unit:'m',quantity:500,receivedAt:1000};
+  const receiptB = {lotId:'CT-2401',unit:'m',quantity:1500,receivedAt:3000};
+  const elsewhere = {lotId:'LN-2402',unit:'m',quantity:2000,receivedAt:0};
+  const invoice = {id:'TX-0001',issuedAt:2000,lines:[{lotId:'CT-2401',unit:'m',quantity:250},{lotId:'LN-2402',unit:'m',quantity:1000},{lotId:'CT-2401',unit:'m',quantity:100}]};
+  const rows=records.lotMovementRows('CT-2401',[receiptB,elsewhere,receiptA],[invoice]);
+  assert.deepEqual(rows.map(({at,type,reference,quantity})=>[at,type,reference,quantity]),[[1000,'Receipt','',500],[2000,'Billed','TX-0001',250],[2000,'Billed','TX-0001',100],[3000,'Receipt','',1500]]);
+  const csv=records.lotMovementCsv('CT-2401',[receiptB,elsewhere,receiptA],[invoice]);
+  assert.match(csv,/"CT-2401","1970-01-01T00:00:02.000Z","Billed","TX-0001","m","250"/);
+  assert.doesNotMatch(csv,/LN-2402/);
+  assert.equal(csv.trimEnd().split('\r\n').length,5);
+  assert.deepEqual(records.lotMovementRows('empty',[],[]),[]);
+  assert.equal(records.lotMovementCsv('empty',[],[]).trimEnd().split('\r\n').length,1);
+});

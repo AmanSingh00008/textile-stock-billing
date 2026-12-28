@@ -155,3 +155,22 @@ export function updateDateRange(from, to, side, value) {
 export function formatRecordUtc(timestamp) {
   return new Date(timestamp).toISOString().slice(0, 19).replace('T', ' ') + ' UTC';
 }
+
+// The movement ledger includes recorded receipts and billed line quantities,
+// not an inferred opening balance. Keep direction separate from positive quantities.
+export function lotMovementRows(lotId, receipts, invoices) {
+  const rows = [];
+  for (const receipt of receipts) if (receipt.lotId === lotId) {
+    rows.push({ at:receipt.receivedAt, type:'Receipt', reference:'', unit:receipt.unit, quantity:receipt.quantity });
+  }
+  for (const invoice of invoices) for (const line of invoice.lines) if (line.lotId === lotId) {
+    rows.push({ at:invoice.issuedAt, type:'Billed', reference:invoice.id, unit:line.unit, quantity:line.quantity });
+  }
+  return rows.sort((a, b) => a.at - b.at);
+}
+
+export function lotMovementCsv(lotId, receipts, invoices) {
+  const rows = [['Lot','Timestamp UTC','Movement','Invoice ID','Unit','Quantity (thousandths)']];
+  for (const row of lotMovementRows(lotId,receipts,invoices)) rows.push([lotId,new Date(row.at).toISOString(),row.type,row.reference,row.unit,row.quantity]);
+  return rows.map(row=>row.map(csvCell).join(',')).join('\r\n')+'\r\n';
+}

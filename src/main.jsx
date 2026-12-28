@@ -30,7 +30,7 @@ function StockTable({ lots, receipts, invoices }) {
       </div>
     <div className="table-scroll" role="region" aria-label="Inventory table" tabIndex={0}>
       <table>
-        <thead><tr><th scope="col">Lot ID</th><th scope="col">Material</th><th scope="col">Available</th><th scope="col">Rate / unit</th><th scope="col">Received / billed</th></tr></thead>
+        <thead><tr><th scope="col">Lot ID</th><th scope="col">Material</th><th scope="col">Available</th><th scope="col">Rate / unit</th><th scope="col">Received / billed</th><th scope="col">Movements</th></tr></thead>
         <tbody>{shownLots.map((lot) => (
           <tr key={lot.id}>
             <th scope="row"><span className="lot-id">{lot.id}</span></th>
@@ -38,6 +38,7 @@ function StockTable({ lots, receipts, invoices }) {
             <td>{lot.quantity ? units(lot.quantity) + ' ' + lot.unit : <span className="pill">Out of stock</span>}</td>
             <td>{inr(lot.rate)} / {lot.unit}</td>
             <td>{units(movement.get(lot.id)?.received ?? 0n)} / {units(movement.get(lot.id)?.billed ?? 0n)} {lot.unit}</td>
+            <td><button type="button" className="secondary" disabled={!movement.has(lot.id)} onClick={()=>records.downloadCsv('demo-lot-movements.csv',records.lotMovementCsv(lot.id,receipts,invoices))} aria-label={'Download movements for ' + lot.id}>CSV</button></td>
           </tr>
         ))}</tbody>
       </table>
