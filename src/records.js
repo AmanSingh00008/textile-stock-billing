@@ -104,12 +104,13 @@ export function stockValue(lots) {
   return lots.reduce((sum, lot) => sum + (BigInt(lot.quantity) * BigInt(lot.rate) + 500n) / 1000n, 0n);
 }
 
-export function stockCsv(lots, receipts = [], invoices = []) {
-  const rows = [['Lot','Material','Shade','Unit','Available (thousandths)','Rate (paise)','Received (thousandths)','Billed (thousandths)','Stock value (paise)']];
+export function stockCsv(lots, receipts = [], invoices = [], writeOffs = []) {
+  const rows = [['Lot','Material','Shade','Unit','Available (thousandths)','Rate (paise)','Received (thousandths)','Billed (thousandths)','Stock value (paise)','Damage write-offs (thousandths)']];
   const index = stockMovementIndex(receipts, invoices);
+  const damage = writeOffIndex(writeOffs);
   for (const lot of lots) {
     const movement = index.get(lot.id) ?? {received: 0n, billed: 0n};
-    rows.push([lot.id,lot.name,lot.shade,lot.unit,lot.quantity,lot.rate,movement.received,movement.billed,stockValue([lot])]);
+    rows.push([lot.id,lot.name,lot.shade,lot.unit,lot.quantity,lot.rate,movement.received,movement.billed,stockValue([lot]),damage.get(lot.id) ?? 0n]);
   }
   return rows.map(row=>row.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }
@@ -158,7 +159,13 @@ export function formatRecordUtc(timestamp) {
 
 // The movement ledger includes recorded receipts and billed line quantities,
 // not an inferred opening balance. Keep direction separate from positive quantities.
-export function lotMovementRows(lotId, receipts, invoices) {
+export function writeOffIndex(writeOffs) {
+  const counts = new Map();
+  for (const row of writeOffs) counts.set(row.lotId, (counts.get(row.lotId) ?? 0n) + BigInt(row.quantity));
+  return counts;
+}
+
+export function lotMovementRows(lotId, receipts, invoices, writeOffs = []) {
   const rows = [];
   for (const receipt of receipts) if (receipt.lotId === lotId) {
     rows.push({ at:receipt.receivedAt, type:'Receipt', reference:'', unit:receipt.unit, quantity:receipt.quantity });
@@ -166,11 +173,14 @@ export function lotMovementRows(lotId, receipts, invoices) {
   for (const invoice of invoices) for (const line of invoice.lines) if (line.lotId === lotId) {
     rows.push({ at:invoice.issuedAt, type:'Billed', reference:invoice.id, unit:line.unit, quantity:line.quantity });
   }
+  for (const row of writeOffs) if (row.lotId === lotId) {
+    rows.push({ at:row.at, type:'Damage write-off', reference:'', unit:row.unit, quantity:row.quantity, reason:row.reason });
+  }
   return rows.sort((a, b) => a.at - b.at);
 }
 
-export function lotMovementCsv(lotId, receipts, invoices) {
-  const rows = [['Lot','Timestamp UTC','Movement','Invoice ID','Unit','Quantity (thousandths)']];
-  for (const row of lotMovementRows(lotId,receipts,invoices)) rows.push([lotId,new Date(row.at).toISOString(),row.type,row.reference,row.unit,row.quantity]);
+export function lotMovementCsv(lotId, receipts, invoices, writeOffs = []) {
+  const rows = [['Lot','Timestamp UTC','Movement','Invoice ID','Unit','Quantity (thousandths)','Damage reason']];
+  for (const row of lotMovementRows(lotId,receipts,invoices,writeOffs)) rows.push([lotId,new Date(row.at).toISOString(),row.type,row.reference,row.unit,row.quantity,row.reason ?? '']);
   return rows.map(row=>row.map(csvCell).join(',')).join('\r\n')+'\r\n';
 }

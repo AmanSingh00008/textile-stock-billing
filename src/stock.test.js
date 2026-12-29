@@ -275,3 +275,38 @@ test('rate change rejects an unknown lot and invalid or unrepresentable price', 
   assert.equal(hasUnsavedStockWork(initialStock,initialStock,'',[{lotId:'',raw:''}],'',emptyLotForm,{lotId:'CT-2401',rawRate:'12.3'}),true);
   assert.equal(hasUnsavedStockWork(initialStock,initialStock,'',[{lotId:'',raw:''}],'',emptyLotForm,emptyRateForm),false);
 });
+
+import { writeOffStock, emptyWriteOffForm } from './stock.js';
+test('damage write-offs deduct exact quantities without creating bills or receipts',()=>{
+  const form={lotId:'CT-2401',raw:'0.125',reason:' Damaged edge '};
+  const written=writeOffStock(initialStock,form,1000);
+  assert.equal(written.lots[0].quantity,127375);
+  assert.deepEqual(written.writeOffs,[{lotId:'CT-2401',unit:'m',quantity:125,reason:'Damaged edge',at:1000}]);
+  assert.equal(written.invoices,initialStock.invoices);
+  assert.equal(written.receipts,initialStock.receipts);
+  assert.equal(initialStock.lots[0].quantity,127500);
+  assert.deepEqual(parseStockBackup(makeStockBackup(written)),written);
+  const {writeOffs,...legacy}=written;
+  assert.equal(parseStockBackup(JSON.stringify({format:'textile-stock-billing',version:1,data:legacy})).writeOffs.length,0);
+  assert.equal(finalizeInvoice(written,[line(127375)],'Remaining stock',2000).lots[0].quantity,0);
+});
+test('damage rejects invalid inputs and malformed historical records',()=>{
+ const form={lotId:'CT-2401',raw:'1.25',reason:'Torn fabric'};
+ for(const patch of [{lotId:'nope'},{raw:'127.501'},{raw:'0'},{raw:'0.0001'},{reason:'bad'},{reason:' '.repeat(5)},{reason:'x'.repeat(121)}]){
+   assert.throws(()=>writeOffStock(initialStock,{...form,...patch},0));
+ }
+ assert.throws(()=>writeOffStock(initialStock,form,Infinity));
+ assert.throws(()=>writeOffStock(initialStock,form,0.5));
+ const written=writeOffStock(initialStock,form,0);
+ for(const patch of [{unit:'kg'},{lotId:'nope'},{quantity:-1},{at:'0'},{reason:'bad'}]){
+   const data={...written,writeOffs:[{...written.writeOffs[0],...patch}]};
+   assert.throws(()=>parseStockBackup(JSON.stringify({format:'textile-stock-billing',version:1,data})),/invalid stock/);
+ }
+});
+test('damage draft warns before unload only while unfinished',()=>{
+ const blank=[{lotId:'',raw:''}];
+ for(const patch of [{lotId:'CT-2401'},{raw:'1'},{reason:'Torn edge'}]){
+   assert.equal(hasUnsavedStockWork(initialStock,initialStock,'',blank,'',emptyLotForm,emptyRateForm,{...emptyWriteOffForm,...patch}),true);
+ }
+ assert.equal(hasUnsavedStockWork(initialStock,initialStock,'',blank,'',emptyLotForm,emptyRateForm,emptyWriteOffForm),false);
+});

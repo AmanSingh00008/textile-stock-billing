@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { addStockLot, emptyLotForm, changeLotRate, emptyRateForm, availableForLine, finalizeInvoice, inr, initialStock, parseQuantity, parseStockThreshold, restoreStock, hasUnsavedStockWork, warnBeforeLeaving, receiveStock, reviewDraft, persistStockIfUnchanged, units, makeStockBackup, parseStockBackup } from './stock.js';
+import { writeOffStock, emptyWriteOffForm, addStockLot, emptyLotForm, changeLotRate, emptyRateForm, availableForLine, finalizeInvoice, inr, initialStock, parseQuantity, parseStockThreshold, restoreStock, hasUnsavedStockWork, warnBeforeLeaving, receiveStock, reviewDraft, persistStockIfUnchanged, units, makeStockBackup, parseStockBackup } from './stock.js';
 import * as records from './records.js';
 import './styles.css';
 
-function StockTable({ lots, receipts, invoices }) {
+function StockTable({ lots, receipts, invoices, writeOffs }) {
+  const damage = useMemo(() => records.writeOffIndex(writeOffs), [writeOffs]);
   const movement = useMemo(() => records.stockMovementIndex(receipts, invoices), [receipts, invoices]);
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState('default');
@@ -23,22 +24,22 @@ function StockTable({ lots, receipts, invoices }) {
         {unit && threshold && maximum === null && <p role="status" className="muted">Enter a valid quantity to activate the threshold.</p>}
         <label className="availability-filter"><input type="checkbox" checked={outOfStock} onChange={(event) => setOutOfStock(event.target.checked)} /> Out of stock only</label>
         <p className="muted">Visible balance: {units(records.stockByUnit(shownLots).m)} m · {units(records.stockByUnit(shownLots).kg)} kg</p>
-        <button type="button" className="secondary" disabled={!shownLots.length} onClick={()=>records.downloadCsv('demo-stock.csv',records.stockCsv(shownLots, receipts, invoices))}>Download visible stock (CSV)</button>
+        <button type="button" className="secondary" disabled={!shownLots.length} onClick={()=>records.downloadCsv('demo-stock.csv',records.stockCsv(shownLots, receipts, invoices, writeOffs))}>Download visible stock (CSV)</button>
         <p className="muted">Visible stock value at current rates: {inr(records.stockValue(shownLots))}</p>
         <button type="button" className="secondary" onClick={()=>{setQuery("");setSort("default");setUnit("");setOutOfStock(false);setThreshold("");}}>Clear inventory filters</button>
         <p className="muted" role="status">{shownLots.length ? `${shownLots.length} of ${lots.length} lots shown.` : 'No lots match these filters.'}</p>
       </div>
     <div className="table-scroll" role="region" aria-label="Inventory table" tabIndex={0}>
       <table>
-        <thead><tr><th scope="col">Lot ID</th><th scope="col">Material</th><th scope="col">Available</th><th scope="col">Rate / unit</th><th scope="col">Received / billed</th><th scope="col">Movements</th></tr></thead>
+        <thead><tr><th scope="col">Lot ID</th><th scope="col">Material</th><th scope="col">Available</th><th scope="col">Rate / unit</th><th scope="col">Received / billed / damaged</th><th scope="col">Movements</th></tr></thead>
         <tbody>{shownLots.map((lot) => (
           <tr key={lot.id}>
             <th scope="row"><span className="lot-id">{lot.id}</span></th>
             <td><strong>{lot.name}</strong><span className="shade">{lot.shade}</span></td>
             <td>{lot.quantity ? units(lot.quantity) + ' ' + lot.unit : <span className="pill">Out of stock</span>}</td>
             <td>{inr(lot.rate)} / {lot.unit}</td>
-            <td>{units(movement.get(lot.id)?.received ?? 0n)} / {units(movement.get(lot.id)?.billed ?? 0n)} {lot.unit}</td>
-            <td><button type="button" className="secondary" disabled={!movement.has(lot.id)} onClick={()=>records.downloadCsv('demo-lot-movements.csv',records.lotMovementCsv(lot.id,receipts,invoices))} aria-label={'Download movements for ' + lot.id}>CSV</button></td>
+            <td>{units(movement.get(lot.id)?.received ?? 0n)} / {units(movement.get(lot.id)?.billed ?? 0n)} / {units(damage.get(lot.id) ?? 0n)} {lot.unit}</td>
+            <td><button type="button" className="secondary" disabled={!movement.has(lot.id) && !damage.has(lot.id)} onClick={()=>records.downloadCsv('demo-lot-movements.csv',records.lotMovementCsv(lot.id,receipts,invoices,writeOffs))} aria-label={'Download movements for ' + lot.id}>CSV</button></td>
           </tr>
         ))}</tbody>
       </table>
@@ -119,6 +120,50 @@ function LotRateForm({ stock, form, setForm, onChangeRate }) {
     <button type="button" className="text-button" onClick={() => { setForm(emptyRateForm); setNotice(''); setError(''); }}>Clear rate draft</button>
     <p role="status" className="muted">{notice}</p>
   </form>;
+}
+
+function DamageWriteOffForm({ stock, form, setForm, onWriteOff }) {
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const lot = stock.lots.find(entry => entry.id === form.lotId);
+  function update(key, value) {
+    setForm(current => ({...current, [key]: value})); setError(''); setNotice('');
+  }
+  function submit(event) {
+    event.preventDefault();
+    try {
+      const next = writeOffStock(stock, form, Date.now());
+      onWriteOff(next);
+      setForm(emptyWriteOffForm);
+      setError('');
+      setNotice('Damage write-off recorded. No invoice was issued.');
+    } catch (problem) { setError(problem.message); setNotice(''); }
+  }
+  return <form className="receipt-form" onSubmit={submit}>
+    <h3>Record damaged material</h3>
+    <p className="muted">Deduct synthetic unusable stock separately from billing. Include a reason.</p>
+    <div className="fields">
+      <label>Damaged lot<select required value={form.lotId} onChange={event=>update('lotId',event.target.value)}>
+        <option value="">Select a lot</option>
+        {stock.lots.map(entry=><option key={entry.id} value={entry.id} disabled={!entry.quantity}>{entry.id} · {entry.name}</option>)}
+      </select></label>
+      <label>Quantity{lot ? ' (' + lot.unit + ')' : ''}<input required inputMode="decimal" maxLength={10} value={form.raw} onChange={event=>update('raw',event.target.value)} /></label>
+      <label>Damage reason<input required minLength={5} maxLength={120} value={form.reason} onChange={event=>update('reason',event.target.value)} /></label>
+    </div>
+    {lot && <p className="muted">Available: {units(lot.quantity)} {lot.unit}</p>}
+    {error && <p className="warning" role="alert">{error}</p>}
+    <button type="submit" className="secondary" disabled={!lot || !lot.quantity}>Write off damaged stock</button>
+    <button type="button" className="text-button" onClick={()=>{setForm(emptyWriteOffForm);setError('');setNotice('');}}>Clear damage draft</button>
+    <p role="status" className="muted">{notice}</p>
+  </form>;
+}
+
+function DamageHistory({ writeOffs }) {
+  if (!writeOffs.length) return <p className="muted empty">No damage write-offs yet.</p>;
+  return <ul className="history">{writeOffs.map((row, index)=><li key={index}>
+    <strong>{row.lotId}</strong> · −{units(row.quantity)} {row.unit} · <time dateTime={new Date(row.at).toISOString()}>{records.formatRecordUtc(row.at)}</time>
+    <p>{row.reason}</p>
+  </li>)}</ul>;
 }
 
 function StockReceiptForm({ stock, onReceive, raw, setRaw }) {
@@ -265,6 +310,7 @@ function App() {
   const [receiptQuantity, setReceiptQuantity] = useState('');
   const [lotForm, setLotForm] = useState(emptyLotForm);
   const [rateForm, setRateForm] = useState(emptyRateForm);
+  const [writeOffForm, setWriteOffForm] = useState(emptyWriteOffForm);
   const [draft, setDraft] = useState([{ id: 1, lotId: '', raw: '' }]);
   const nextLine = useRef(2);
   const [error, setError] = useState('');
@@ -294,9 +340,9 @@ function App() {
   // This follows the persistence effect, which advances the saved reference if
   // writing succeeds. A conflict or unavailable store leaves the reference old.
   useEffect(() => {
-    if (!hasUnsavedStockWork(stock, initialOrSaved.current, reference, draft, receiptQuantity, lotForm, rateForm)) return;
+    if (!hasUnsavedStockWork(stock, initialOrSaved.current, reference, draft, receiptQuantity, lotForm, rateForm, writeOffForm)) return;
     return warnBeforeLeaving(window);
-  }, [stock, reference, draft, receiptQuantity, lotForm, rateForm]);
+  }, [stock, reference, draft, receiptQuantity, lotForm, rateForm, writeOffForm]);
 
   function editLine(id, property, value) {
     setDraft((current) => current.map((line) => line.id === id ? { ...line, [property]: value } : line));
@@ -359,8 +405,8 @@ function App() {
           {readingBackup && <p role="status">Reading backup…</p>}
           {backupError && <p className="warning" role="alert">{backupError}</p>}
           {backup && <div>
-            <p role="status">Backup: {backup.lots.length} lots, {backup.invoices.length} invoices, {backup.receipts.length} receipts. Current session: {stock.lots.length} lots, {stock.invoices.length} invoices, {(stock.receipts ?? []).length} receipts.</p>
-            <p className="muted">Download your current backup first if needed. Replacing the session clears invoice, receipt, lot registration and rate drafts. Storage protection still applies.</p>
+            <p role="status">Backup: {backup.lots.length} lots, {backup.invoices.length} invoices, {backup.receipts.length} receipts, {backup.writeOffs.length} damage write-offs. Current session: {stock.lots.length} lots, {stock.invoices.length} invoices, {(stock.receipts ?? []).length} receipts, {(stock.writeOffs ?? []).length} damage write-offs.</p>
+            <p className="muted">Download your current backup first if needed. Replacing the session clears invoice, receipt, lot registration, rate and damage drafts. Storage protection still applies.</p>
             <button type="button" className="secondary" onClick={() => {
               setStock(backup);
               setRestoredRevision(value => value + 1);
@@ -369,6 +415,7 @@ function App() {
               setReceiptQuantity('');
               setLotForm(emptyLotForm);
               setRateForm(emptyRateForm);
+              setWriteOffForm(emptyWriteOffForm);
               setError('');
               setNotice('Stock backup loaded into this session.');
               setBackup(null);
@@ -385,10 +432,11 @@ function App() {
         <div className="work-grid">
           <section className="panel" aria-labelledby="inventory-heading">
             <div className="panel-header"><p className="kicker">01 / Inventory</p><h2 id="inventory-heading">Stock by lot</h2><p className="muted">Available quantity and the current rate for each lot.</p></div>
-            <StockTable key={"stock-" + restoredRevision} lots={stock.lots} receipts={stock.receipts ?? []} invoices={stock.invoices} />
+            <StockTable key={"stock-" + restoredRevision} lots={stock.lots} receipts={stock.receipts ?? []} invoices={stock.invoices} writeOffs={stock.writeOffs ?? []} />
             <AddLotForm key={"add-" + restoredRevision} stock={stock} form={lotForm} setForm={setLotForm} onAdd={setStock} />
             <LotRateForm key={"rate-" + restoredRevision} stock={stock} form={rateForm} setForm={setRateForm} onChangeRate={setStock} />
             <StockReceiptForm key={"receipt-" + restoredRevision} stock={stock} onReceive={setStock} raw={receiptQuantity} setRaw={setReceiptQuantity} />
+            <DamageWriteOffForm key={"damage-" + restoredRevision} stock={stock} form={writeOffForm} setForm={setWriteOffForm} onWriteOff={setStock} />
           </section>
           <section className="panel" aria-labelledby="draft-heading">
             <div className="panel-header"><p className="kicker">02 / Billing</p><h2 id="draft-heading">Invoice draft</h2><p className="muted">Stock is deducted only after issuing the invoice.</p></div>
@@ -436,6 +484,10 @@ function App() {
         <section className="panel" aria-labelledby="receipt-history-heading">
           <div className="panel-header"><p className="kicker">04 / Records</p><h2 id="receipt-history-heading">Stock receipts</h2></div>
           <ReceiptHistory key={restoredRevision} receipts={stock.receipts ?? []} lots={stock.lots} />
+        </section>
+        <section className="panel" aria-labelledby="damage-history-heading">
+          <div className="panel-header"><p className="kicker">05 / Records</p><h2 id="damage-history-heading">Damage write-offs</h2></div>
+          <DamageHistory writeOffs={stock.writeOffs ?? []} />
         </section>
         <footer>Synthetic data only. This demo stores records in this browser. No payments or tax calculations.</footer>
       </main>

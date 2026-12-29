@@ -7,6 +7,7 @@ export const initialStock = {
   ],
   invoices: [],
   receipts: [],
+  writeOffs: [],
   nextInvoice: 1,
 };
 
@@ -133,6 +134,24 @@ export function receiveStock(stock, lotId, rawQuantity, receivedAt) {
   };
 }
 
+// Record damaged stock separately from billed shipments and receipts.
+export const emptyWriteOffForm = { lotId: '', raw: '', reason: '' };
+export function writeOffStock(stock, form, at) {
+  const lot = stock.lots.find(entry => entry.id === form.lotId);
+  if (!lot) throw Error('Choose a lot to write off.');
+  const quantity = parseQuantity(form.raw);
+  if (quantity === null) throw Error('Enter a positive write-off quantity with up to three decimal places.');
+  if (quantity > lot.quantity) throw Error('Write-off quantity exceeds available stock.');
+  const reason = typeof form.reason === 'string' ? form.reason.trim() : '';
+  if (reason.length < 5 || reason.length > 120) throw Error('Enter a damage reason of 5–120 characters.');
+  if (!Number.isSafeInteger(at) || !Number.isFinite(new Date(at).getTime())) throw Error('Invalid write-off date.');
+  return {
+    ...stock,
+    lots: stock.lots.map(entry => entry.id === lot.id ? { ...entry, quantity: entry.quantity - quantity } : entry),
+    writeOffs: [{ lotId: lot.id, unit: lot.unit, quantity, reason, at }, ...(stock.writeOffs ?? [])],
+  };
+}
+
 const isPositiveInteger = value => Number.isSafeInteger(value) && value > 0;
 const isText = value => typeof value === 'string' && value.trim().length > 0;
 const isUnit = value => value === 'm' || value === 'kg';
@@ -177,7 +196,13 @@ export function validateStock(data) {
   if (!Array.isArray(receipts) || !receipts.every(receipt =>
     receipt && ids.has(receipt.lotId) && ids.get(receipt.lotId).unit === receipt.unit &&
     isPositiveInteger(receipt.quantity) && isDate(receipt.receivedAt))) return null;
-  return { ...data, receipts };
+  // Version 1 backups predating write-offs have no writeOffs array.
+  const writeOffs = data.writeOffs === undefined ? [] : data.writeOffs;
+  if (!Array.isArray(writeOffs) || !writeOffs.every(record =>
+    record && ids.has(record.lotId) && ids.get(record.lotId).unit === record.unit &&
+    isPositiveInteger(record.quantity) && Number.isSafeInteger(record.at) && isDate(record.at) &&
+    typeof record.reason === 'string' && record.reason.trim().length >= 5 && record.reason.trim().length <= 120)) return null;
+  return { ...data, receipts, writeOffs };
 }
 
 export function restoreStock(storage) {
@@ -245,8 +270,8 @@ export function parseStockBackup(raw) {
 
 // Warn only for edits not represented by the last saved snapshot. Draft lines are
 // intentionally not persisted, even when saving finalized records succeeds.
-export function hasUnsavedStockWork(stock, savedStock, reference, draft, receiptQuantity = '', lotForm = emptyLotForm, rateForm = emptyRateForm) {
-  return rateForm.rawRate !== '' || Object.keys(emptyLotForm).some(key => lotForm[key] !== emptyLotForm[key]) || stock !== savedStock || reference !== '' || receiptQuantity !== '' ||
+export function hasUnsavedStockWork(stock, savedStock, reference, draft, receiptQuantity = '', lotForm = emptyLotForm, rateForm = emptyRateForm, writeOffForm = emptyWriteOffForm) {
+  return Object.keys(emptyWriteOffForm).some(key => writeOffForm[key] !== emptyWriteOffForm[key]) || rateForm.rawRate !== '' || Object.keys(emptyLotForm).some(key => lotForm[key] !== emptyLotForm[key]) || stock !== savedStock || reference !== '' || receiptQuantity !== '' ||
     draft.some(line => line.lotId !== '' || line.raw !== '');
 }
 

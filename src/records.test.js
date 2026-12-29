@@ -141,7 +141,7 @@ test('visible stock export matches exact per-lot movement and valuation on scree
  const lot=stock.lots[0];
  const csv=records.stockCsv([lot],stock.receipts,stock.invoices);
  assert.match(csv,/"Received \(thousandths\)","Billed \(thousandths\)","Stock value \(paise\)"/);
- assert.equal(csv.split('\r\n')[1],['CT-2401','Cotton Twill','Indigo','m',128875,18500,2125,750,2384188].map(records.csvCell).join(','));
+ assert.equal(csv.split('\r\n')[1],['CT-2401','Cotton Twill','Indigo','m',128875,18500,2125,750,2384188,0].map(records.csvCell).join(','));
  assert.doesNotMatch(csv,/VS-2403/);
  // Use integer arithmetic even when movements exceed safe-number summation.
  const exact=records.stockCsv([lot],[{lotId:lot.id,quantity:Number.MAX_SAFE_INTEGER},{lotId:lot.id,quantity:2}],[]);
@@ -203,4 +203,17 @@ test('per-lot movement ledger combines receipts and billed lines chronologically
   assert.equal(csv.trimEnd().split('\r\n').length,5);
   assert.deepEqual(records.lotMovementRows('empty',[],[]),[]);
   assert.equal(records.lotMovementCsv('empty',[],[]).trimEnd().split('\r\n').length,1);
+});
+
+test('stock and movement CSV include separate formula-safe damage quantities and reasons',()=>{
+ const damage=[{lotId:'CT-2401',unit:'m',quantity:125,reason:'=Damage',at:1000},{lotId:'VS-2403',unit:'kg',quantity:250,reason:'Torn',at:0}];
+ const invoice={id:'TX-0001',issuedAt:2000,lines:[{lotId:'CT-2401',unit:'m',quantity:100}]};
+ const csv=records.lotMovementCsv('CT-2401',[],[invoice],damage);
+ assert.match(csv,/"Damage write-off","","m","125","'=Damage"/);
+ assert.doesNotMatch(csv,/VS-2403/);
+ assert.deepEqual(records.lotMovementRows('CT-2401',[],[invoice],damage).map(row=>row.type),['Damage write-off','Billed']);
+ assert.equal(records.writeOffIndex(damage).get('VS-2403'),250n);
+ const stock=records.stockCsv([initialStock.lots[0]],[],[invoice],damage);
+ assert.match(stock,/"Damage write-offs \(thousandths\)"/);
+ assert.match(stock.trimEnd(),/,"125"$/);
 });
