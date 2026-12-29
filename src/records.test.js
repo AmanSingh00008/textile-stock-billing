@@ -249,7 +249,7 @@ test('daily movement aggregates same-day receipts, invoice lines and damage with
   assert.equal(records.dailyMovementSummary(receipts,invoices,damage).at(-1).day,'2026-12-28');
   assert.deepEqual({receipts,invoices,damage},snapshot);
   assert.deepEqual(records.dailyMovementSummary(receipts,invoices,damage,'2026-12-30'),[]);
-  assert.equal(records.dailyMovementCsv(rows).split('\r\n')[2],'"2026-12-29","m","1250","150","50"');
+  assert.equal(records.dailyMovementCsv(rows).split('\r\n')[2],'"2026-12-29","m","1250","150","50","All lots"');
 });
 
 test('daily report keeps enormous aggregate quantities exact and includes damage-only days', () => {
@@ -258,4 +258,17 @@ test('daily report keeps enormous aggregate quantities exact and includes damage
   assert.deepEqual(rows,[{day:'2026-12-29',unit:'m',received:0n,billed:0n,damaged:9007199254740993n}]);
   assert.match(records.dailyMovementCsv(rows),/"9007199254740993"/);
   assert.equal(records.dailyMovementCsv([]).split('\r\n').filter(Boolean).length,1);
+});
+
+test('daily movements can be restricted to an exact lot including mixed invoice lines', () => {
+  const at = Date.parse('2026-12-29T12:00:00Z');
+  const receipts = [{lotId:'CT-2401',receivedAt:at,unit:'m',quantity:1500},{lotId:'CT-24010',receivedAt:at,unit:'m',quantity:200}];
+  const invoices = [{issuedAt:at,lines:[{lotId:'CT-2401',unit:'m',quantity:250},{lotId:'CT-24010',unit:'m',quantity:999}]}];
+  const damage = [{lotId:'CT-2401',at,unit:'m',quantity:125},{lotId:'CT-24010',at,unit:'m',quantity:20}];
+  const rows = records.dailyMovementSummary(receipts,invoices,damage,'2026-12-29','2026-12-29','CT-2401');
+  assert.deepEqual(rows,[{day:'2026-12-29',unit:'m',received:1500n,billed:250n,damaged:125n}]);
+  assert.deepEqual(records.dailyMovementSummary(receipts,invoices,damage,'2026-12-30','','CT-2401'),[]);
+  assert.deepEqual(records.dailyMovementSummary(receipts,invoices,damage,'','','CT-240'),[]);
+  assert.match(records.dailyMovementCsv(rows,'CT-2401'), /"2026-12-29","m","1500","250","125","CT-2401"/);
+  assert.match(records.dailyMovementCsv(rows), /"2026-12-29","m","1500","250","125","All lots"/);
 });

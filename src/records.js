@@ -203,7 +203,7 @@ export function damageWriteOffCsv(writeOffs) {
 
 // Summarize movement history by UTC day and physical unit. This is not a
 // reconstructed opening balance: older snapshots may lack receipt history.
-export function dailyMovementSummary(receipts, invoices, writeOffs, from = '', to = '') {
+export function dailyMovementSummary(receipts, invoices, writeOffs, from = '', to = '', lotId = '') {
   const days = new Map();
   function add(at, unit, kind, quantity) {
     const day = new Date(at).toISOString().slice(0, 10);
@@ -213,14 +213,14 @@ export function dailyMovementSummary(receipts, invoices, writeOffs, from = '', t
     row[kind] += BigInt(quantity);
     days.set(key, row);
   }
-  for (const receipt of receipts) add(receipt.receivedAt,receipt.unit,'received',receipt.quantity);
-  for (const invoice of invoices) for (const line of invoice.lines) add(invoice.issuedAt,line.unit,'billed',line.quantity);
-  for (const row of writeOffs) add(row.at,row.unit,'damaged',row.quantity);
+  for (const receipt of receipts) if (!lotId || receipt.lotId === lotId) add(receipt.receivedAt,receipt.unit,'received',receipt.quantity);
+  for (const invoice of invoices) for (const line of invoice.lines) if (!lotId || line.lotId === lotId) add(invoice.issuedAt,line.unit,'billed',line.quantity);
+  for (const row of writeOffs) if (!lotId || row.lotId === lotId) add(row.at,row.unit,'damaged',row.quantity);
   return [...days.values()].sort((a,b)=>b.day.localeCompare(a.day) || a.unit.localeCompare(b.unit));
 }
 
-export function dailyMovementCsv(rows) {
-  const values = [['UTC day','Unit','Received (thousandths)','Billed (thousandths)','Damage write-offs (thousandths)']];
-  for (const row of rows) values.push([row.day,row.unit,row.received,row.billed,row.damaged]);
+export function dailyMovementCsv(rows, lotId = '') {
+  const values = [['UTC day','Unit','Received (thousandths)','Billed (thousandths)','Damage write-offs (thousandths)','Lot scope']];
+  for (const row of rows) values.push([row.day,row.unit,row.received,row.billed,row.damaged,lotId || 'All lots']);
   return values.map(row=>row.map(csvCell).join(',')).join('\r\n')+'\r\n';
 }
