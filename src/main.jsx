@@ -158,12 +158,34 @@ function DamageWriteOffForm({ stock, form, setForm, onWriteOff }) {
   </form>;
 }
 
-function DamageHistory({ writeOffs }) {
+function DamageHistory({ writeOffs, lots }) {
+  const [query,setQuery] = useState('');
+  const [lotId,setLotId] = useState('');
+  const [from,setFrom] = useState('');
+  const [to,setTo] = useState('');
+  const [oldest,setOldest] = useState(false);
+  const visible = records.sortByRecordDate(records.filterDamageWriteOffs(writeOffs,lots,{query,lotId,from,to}),'at',oldest);
+  const totals = records.receiptTotals(visible);
   if (!writeOffs.length) return <p className="muted empty">No damage write-offs yet.</p>;
-  return <ul className="history">{writeOffs.map((row, index)=><li key={index}>
-    <strong>{row.lotId}</strong> · −{units(row.quantity)} {row.unit} · <time dateTime={new Date(row.at).toISOString()}>{records.formatRecordUtc(row.at)}</time>
-    <p>{row.reason}</p>
-  </li>)}</ul>;
+  return <>
+    <div className="record-filter">
+      <label>Find damage records<input type="search" value={query} onChange={event=>setQuery(event.target.value)} placeholder="Lot, material, shade or reason" /></label>
+      <label>Damage lot<select value={lotId} onChange={event=>setLotId(event.target.value)}>
+        <option value="">All lots</option>
+        {lots.map(lot=><option key={lot.id} value={lot.id}>{lot.id} · {lot.name}</option>)}
+      </select></label>
+      <label>Recorded from (UTC)<input type="date" value={from} max={to || undefined} onChange={event=>{const [start,end]=records.updateDateRange(from,to,'from',event.target.value);setFrom(start);setTo(end);}} /></label>
+      <label>Recorded through (UTC)<input type="date" value={to} min={from || undefined} onChange={event=>{const [start,end]=records.updateDateRange(from,to,'to',event.target.value);setFrom(start);setTo(end);}} /></label>
+      <label className="availability-filter"><input type="checkbox" checked={oldest} onChange={event=>setOldest(event.target.checked)} /> Oldest first</label>
+      <p className="muted" role="status">{visible.length} of {writeOffs.length} damage records · {units(totals.m)} m and {units(totals.kg)} kg written off.</p>
+      <button type="button" className="secondary" disabled={!visible.length} onClick={()=>records.downloadCsv('demo-damage.csv',records.damageWriteOffCsv(visible))}>Download visible damage records (CSV)</button>
+      <button type="button" className="secondary" onClick={()=>{setQuery('');setLotId('');setFrom('');setTo('');setOldest(false);}}>Clear damage filters</button>
+    </div>
+    <ul className="history">{visible.map((row, index)=><li key={index}>
+      <strong>{row.lotId}</strong> · −{units(row.quantity)} {row.unit} · <time dateTime={new Date(row.at).toISOString()}>{records.formatRecordUtc(row.at)}</time>
+      <p>{row.reason}</p>
+    </li>)}</ul>
+  </>;
 }
 
 function StockReceiptForm({ stock, onReceive, raw, setRaw }) {
@@ -487,7 +509,7 @@ function App() {
         </section>
         <section className="panel" aria-labelledby="damage-history-heading">
           <div className="panel-header"><p className="kicker">05 / Records</p><h2 id="damage-history-heading">Damage write-offs</h2></div>
-          <DamageHistory writeOffs={stock.writeOffs ?? []} />
+          <DamageHistory key={restoredRevision} writeOffs={stock.writeOffs ?? []} lots={stock.lots} />
         </section>
         <footer>Synthetic data only. This demo stores records in this browser. No payments or tax calculations.</footer>
       </main>

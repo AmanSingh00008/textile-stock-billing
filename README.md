@@ -24,7 +24,7 @@ Open the URL Vite prints. `npm run preview` serves the production build after it
 5. Receive 4.25 m into the empty Stretch Denim lot (DN-2404). The receipt appears in **Stock receipts**, and DN-2404 becomes selectable in the invoice draft. Issue an invoice for 1.25 m and verify the balance is **3 m**. Refresh to check that the receipt, the invoice and the balance all persist.
 6. Register a new synthetic lot with a material, shade, unit and positive INR rate. It starts at zero: receive stock before billing it. Duplicate IDs are rejected, including lowercase duplicates. Save or clear the registration draft before leaving.
 7. Update CT-2401's rate from the inventory panel and check that a new invoice uses the changed rate while TX-0001 retains ₹185 per metre. Stock quantities are unchanged by repricing.
-8. Record 0.125 m of damaged Cotton Twill with a synthetic reason. The stock balance decreases without a new invoice or receipt; the damage history and per-lot movement CSV show the loss.
+8. Record 0.125 m of damaged Cotton Twill with a synthetic reason. The stock balance decreases without a new invoice or receipt; the damage history and per-lot movement CSV show the loss. Filter damage history by lot, UTC date, material or reason, then download the visible records with separate metre and kilogram totals on screen.
 9. Try two lines against CT-2401 whose combined quantity exceeds its balance. The app rejects the invoice without deducting stock.
 
 ## How it works

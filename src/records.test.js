@@ -217,3 +217,21 @@ test('stock and movement CSV include separate formula-safe damage quantities and
  assert.match(stock,/"Damage write-offs \(thousandths\)"/);
  assert.match(stock.trimEnd(),/,"125"$/);
 });
+
+test('damage reporting combines Unicode query, lot, UTC date and quantity filters',()=>{
+ const rows=[
+   {lotId:'CT-2401',unit:'m',quantity:125,reason:'Torn edge',at:Date.parse('2026-12-25T23:59:59Z')},
+   {lotId:'CT-2401',unit:'m',quantity:375,reason:'Torn edge',at:Date.parse('2026-12-26T00:00:00Z')},
+   {lotId:'VS-2403',unit:'kg',quantity:150,reason:'Torn label',at:Date.parse('2026-12-25T23:59:59Z')},
+ ];
+ const visible=records.filterDamageWriteOffs(rows,initialStock.lots,{query:'ＣＯＴＴＯＮ torn',lotId:'CT-2401',from:'2026-12-25',to:'2026-12-25'});
+ assert.deepEqual(visible,[rows[0]]);
+ assert.deepEqual(records.receiptTotals(visible),{m:125n,kg:0n});
+ assert.deepEqual(records.receiptTotals(rows),{m:500n,kg:150n});
+ assert.equal(records.filterDamageWriteOffs(rows,initialStock.lots,{query:'torn'}).length,3);
+ const csv=records.damageWriteOffCsv(visible);
+ assert.match(csv,/"CT-2401","m","125","2026-12-25T23:59:59.000Z","Torn edge"/);
+ assert.doesNotMatch(csv,/VS-2403|375/);
+ assert.match(records.damageWriteOffCsv([{...rows[0],reason:'＝SUM(A1)'}]),/"'＝SUM\(A1\)"/);
+ assert.equal(records.damageWriteOffCsv([]).trimEnd().split('\r\n').length,1);
+});

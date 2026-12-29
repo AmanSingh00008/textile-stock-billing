@@ -184,3 +184,19 @@ export function lotMovementCsv(lotId, receipts, invoices, writeOffs = []) {
   for (const row of lotMovementRows(lotId,receipts,invoices,writeOffs)) rows.push([lotId,new Date(row.at).toISOString(),row.type,row.reference,row.unit,row.quantity,row.reason ?? '']);
   return rows.map(row=>row.map(csvCell).join(',')).join('\r\n')+'\r\n';
 }
+
+// Damage report joins lot metadata once and preserves positive loss quantities.
+export function filterDamageWriteOffs(writeOffs, lots, { query = '', lotId = '', from = '', to = '' } = {}) {
+  const byLot = new Map(lots.map(lot => [lot.id, lot]));
+  return filterByDate(writeOffs,'at',from,to).filter(row => {
+    if (lotId && row.lotId !== lotId) return false;
+    const lot = byLot.get(row.lotId);
+    return matchesSearch(query,[row.lotId,lot?.name ?? '',lot?.shade ?? '',row.reason]);
+  });
+}
+
+export function damageWriteOffCsv(writeOffs) {
+  const rows = [['Lot','Unit','Quantity written off (thousandths)','Timestamp UTC','Damage reason']];
+  for (const row of writeOffs) rows.push([row.lotId,row.unit,row.quantity,new Date(row.at).toISOString(),row.reason]);
+  return rows.map(row=>row.map(csvCell).join(',')).join('\r\n')+'\r\n';
+}
