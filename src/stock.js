@@ -102,7 +102,7 @@ export function reviewDraft(lots, draft) {
 export function finalizeInvoice(stock, draft, reference, issuedAt) {
   const title = typeof reference === 'string' ? reference.trim() : '';
   if (!title || title.length > 60) throw Error('Enter a demo reference of 1–60 characters.');
-  if (!Number.isFinite(issuedAt) || !Number.isFinite(new Date(issuedAt).getTime())) throw Error('Invalid invoice date.');
+  if (!isDate(issuedAt)) throw Error('Invalid invoice date.');
   if (!Number.isSafeInteger(stock.nextInvoice) || stock.nextInvoice < 1 || stock.nextInvoice === Number.MAX_SAFE_INTEGER) {
     throw Error('This invoice sequence cannot be advanced.');
   }
@@ -126,7 +126,7 @@ export function receiveStock(stock, lotId, rawQuantity, receivedAt) {
   if (quantity === null) throw Error('Enter a positive receipt quantity with up to three decimal places.');
   const available = lot.quantity + quantity;
   if (!Number.isSafeInteger(available)) throw Error('This receipt exceeds the supported stock balance.');
-  if (!Number.isFinite(receivedAt) || !Number.isFinite(new Date(receivedAt).getTime())) throw Error('Invalid receipt date.');
+  if (!isDate(receivedAt)) throw Error('Invalid receipt date.');
   return {
     ...stock,
     lots: stock.lots.map((entry) => entry.id === lotId ? { ...entry, quantity: available } : entry),
@@ -144,7 +144,7 @@ export function writeOffStock(stock, form, at) {
   if (quantity > lot.quantity) throw Error('Write-off quantity exceeds available stock.');
   const reason = typeof form.reason === 'string' ? form.reason.trim() : '';
   if (reason.length < 5 || reason.length > 120) throw Error('Enter a damage reason of 5–120 characters.');
-  if (!Number.isSafeInteger(at) || !Number.isFinite(new Date(at).getTime())) throw Error('Invalid write-off date.');
+  if (!isDate(at)) throw Error('Invalid write-off date.');
   return {
     ...stock,
     lots: stock.lots.map(entry => entry.id === lot.id ? { ...entry, quantity: entry.quantity - quantity } : entry),
@@ -155,7 +155,10 @@ export function writeOffStock(stock, form, at) {
 const isPositiveInteger = value => Number.isSafeInteger(value) && value > 0;
 const isText = value => typeof value === 'string' && value.trim().length > 0;
 const isUnit = value => value === 'm' || value === 'kg';
-const isDate = value => Number.isFinite(value) && Number.isFinite(new Date(value).getTime());
+// DOM date controls, UTC day filters and exports all use a four-digit calendar year.
+// Reject expanded ISO years and fractional milliseconds rather than silently clipping.
+const isDate = value => Number.isSafeInteger(value) &&
+  value >= -62135596800000 && value <= 253402300799999;
 
 // Validate the complete snapshot before rendering, doing BigInt arithmetic, or writing it back.
 export function validateStock(data) {

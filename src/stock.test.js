@@ -310,3 +310,25 @@ test('damage draft warns before unload only while unfinished',()=>{
  }
  assert.equal(hasUnsavedStockWork(initialStock,initialStock,'',blank,'',emptyLotForm,emptyRateForm,emptyWriteOffForm),false);
 });
+
+test('stock writes and backup dates stay representable by UTC calendar controls', () => {
+  const invalid = [0.5, -0.5, Date.UTC(10000, 0, 1), -62135596800001];
+  for (const at of invalid) {
+    assert.throws(() => finalizeInvoice(initialStock, [line(1000)], 'Date', at), /invoice date/);
+    assert.throws(() => receiveStock(initialStock, 'CT-2401', '1', at), /receipt date/);
+    assert.throws(() => writeOffStock(initialStock, {lotId:'CT-2401',raw:'1',reason:'Damaged weave'}, at), /write-off date/);
+    for (const field of ['issuedAt','receivedAt','at']) {
+      const issued = finalizeInvoice(initialStock,[line(1000)],'Date',0);
+      const received = receiveStock(issued,'CT-2401','1',0);
+      const stock = writeOffStock(received,{lotId:'CT-2401',raw:'1',reason:'Damaged weave'},0);
+      const fieldMap = {issuedAt:'invoices',receivedAt:'receipts',at:'writeOffs'};
+      stock[fieldMap[field]][0][field] = at;
+      assert.throws(() => parseStockBackup(JSON.stringify({format:'textile-stock-billing',version:1,data:stock})), /invalid stock/);
+    }
+  }
+  for (const at of [-62135596800000,253402300799999]) {
+    const received = receiveStock(initialStock,'CT-2401','1',at);
+    assert.equal(parseStockBackup(makeStockBackup(received)).receipts[0].receivedAt,at);
+    assert.equal(finalizeInvoice(received,[line(1000)],'Date',at).invoices[0].issuedAt,at);
+  }
+});
