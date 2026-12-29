@@ -235,3 +235,27 @@ test('damage reporting combines Unicode query, lot, UTC date and quantity filter
  assert.match(records.damageWriteOffCsv([{...rows[0],reason:'＝SUM(A1)'}]),/"'＝SUM\(A1\)"/);
  assert.equal(records.damageWriteOffCsv([]).trimEnd().split('\r\n').length,1);
 });
+
+test('daily movement aggregates same-day receipts, invoice lines and damage without mixing units', () => {
+  const first = Date.parse('2026-12-29T00:00:00Z'), last = Date.parse('2026-12-29T23:59:59.999Z');
+  const receipts = [{receivedAt:first,unit:'m',quantity:1000},{receivedAt:last,unit:'m',quantity:250},
+    {receivedAt:first-1,unit:'m',quantity:400},{receivedAt:first,unit:'kg',quantity:500}];
+  const invoices = [{issuedAt:last,lines:[{unit:'m',quantity:120},{unit:'m',quantity:30},{unit:'kg',quantity:90}]}];
+  const damage = [{at:first,unit:'m',quantity:50},{at:first,unit:'kg',quantity:25}];
+  const snapshot = structuredClone({receipts,invoices,damage});
+  const rows = records.dailyMovementSummary(receipts,invoices,damage,'2026-12-29','2026-12-29');
+  assert.deepEqual(rows,[{day:'2026-12-29',unit:'kg',received:500n,billed:90n,damaged:25n},
+    {day:'2026-12-29',unit:'m',received:1250n,billed:150n,damaged:50n}]);
+  assert.equal(records.dailyMovementSummary(receipts,invoices,damage).at(-1).day,'2026-12-28');
+  assert.deepEqual({receipts,invoices,damage},snapshot);
+  assert.deepEqual(records.dailyMovementSummary(receipts,invoices,damage,'2026-12-30'),[]);
+  assert.equal(records.dailyMovementCsv(rows).split('\r\n')[2],'"2026-12-29","m","1250","150","50"');
+});
+
+test('daily report keeps enormous aggregate quantities exact and includes damage-only days', () => {
+  const at = Date.parse('2026-12-29T10:00:00Z');
+  const rows = records.dailyMovementSummary([],[],[{at,unit:'m',quantity:Number.MAX_SAFE_INTEGER},{at,unit:'m',quantity:2}]);
+  assert.deepEqual(rows,[{day:'2026-12-29',unit:'m',received:0n,billed:0n,damaged:9007199254740993n}]);
+  assert.match(records.dailyMovementCsv(rows),/"9007199254740993"/);
+  assert.equal(records.dailyMovementCsv([]).split('\r\n').filter(Boolean).length,1);
+});

@@ -200,3 +200,27 @@ export function damageWriteOffCsv(writeOffs) {
   for (const row of writeOffs) rows.push([row.lotId,row.unit,row.quantity,new Date(row.at).toISOString(),row.reason]);
   return rows.map(row=>row.map(csvCell).join(',')).join('\r\n')+'\r\n';
 }
+
+// Summarize movement history by UTC day and physical unit. This is not a
+// reconstructed opening balance: older snapshots may lack receipt history.
+export function dailyMovementSummary(receipts, invoices, writeOffs, from = '', to = '') {
+  const days = new Map();
+  function add(at, unit, kind, quantity) {
+    const day = new Date(at).toISOString().slice(0, 10);
+    if ((from && day < from) || (to && day > to)) return;
+    const key = day + '|' + unit;
+    const row = days.get(key) ?? {day, unit, received:0n, billed:0n, damaged:0n};
+    row[kind] += BigInt(quantity);
+    days.set(key, row);
+  }
+  for (const receipt of receipts) add(receipt.receivedAt,receipt.unit,'received',receipt.quantity);
+  for (const invoice of invoices) for (const line of invoice.lines) add(invoice.issuedAt,line.unit,'billed',line.quantity);
+  for (const row of writeOffs) add(row.at,row.unit,'damaged',row.quantity);
+  return [...days.values()].sort((a,b)=>b.day.localeCompare(a.day) || a.unit.localeCompare(b.unit));
+}
+
+export function dailyMovementCsv(rows) {
+  const values = [['UTC day','Unit','Received (thousandths)','Billed (thousandths)','Damage write-offs (thousandths)']];
+  for (const row of rows) values.push([row.day,row.unit,row.received,row.billed,row.damaged]);
+  return values.map(row=>row.map(csvCell).join(',')).join('\r\n')+'\r\n';
+}
