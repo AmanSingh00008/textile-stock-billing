@@ -219,8 +219,19 @@ export function dailyMovementSummary(receipts, invoices, writeOffs, from = '', t
   return [...days.values()].sort((a,b)=>b.day.localeCompare(a.day) || a.unit.localeCompare(b.unit));
 }
 
+// Recorded net movement is a signed quantity, not a reconstructed balance.
+export function netMovement(row) {
+  return row.received - row.billed - row.damaged;
+}
+
 export function dailyMovementCsv(rows, lotId = '') {
-  const values = [['UTC day','Unit','Received (thousandths)','Billed (thousandths)','Damage write-offs (thousandths)','Lot scope']];
-  for (const row of rows) values.push([row.day,row.unit,row.received,row.billed,row.damaged,lotId || 'All lots']);
-  return values.map(row=>row.map(csvCell).join(',')).join('\r\n')+'\r\n';
+  const values = [['UTC day','Unit','Received (thousandths)','Billed (thousandths)','Damage write-offs (thousandths)','Lot scope','Net movement (thousandths)']];
+  // The generated BigInt is safe numeric data, even if it begins with '-'.
+  // Other cells still use the normal formula-safe text encoding.
+  const lines = [values[0].map(csvCell).join(',')];
+  for (const row of rows) {
+    const fields = [row.day,row.unit,row.received,row.billed,row.damaged,lotId || 'All lots'];
+    lines.push([...fields.map(csvCell), '"' + netMovement(row).toString() + '"'].join(','));
+  }
+  return lines.join('\r\n')+'\r\n';
 }

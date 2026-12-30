@@ -249,7 +249,7 @@ test('daily movement aggregates same-day receipts, invoice lines and damage with
   assert.equal(records.dailyMovementSummary(receipts,invoices,damage).at(-1).day,'2026-12-28');
   assert.deepEqual({receipts,invoices,damage},snapshot);
   assert.deepEqual(records.dailyMovementSummary(receipts,invoices,damage,'2026-12-30'),[]);
-  assert.equal(records.dailyMovementCsv(rows).split('\r\n')[2],'"2026-12-29","m","1250","150","50","All lots"');
+  assert.equal(records.dailyMovementCsv(rows).split('\r\n')[2],'"2026-12-29","m","1250","150","50","All lots","1050"');
 });
 
 test('daily report keeps enormous aggregate quantities exact and includes damage-only days', () => {
@@ -271,4 +271,18 @@ test('daily movements can be restricted to an exact lot including mixed invoice 
   assert.deepEqual(records.dailyMovementSummary(receipts,invoices,damage,'','','CT-240'),[]);
   assert.match(records.dailyMovementCsv(rows,'CT-2401'), /"2026-12-29","m","1500","250","125","CT-2401"/);
   assert.match(records.dailyMovementCsv(rows), /"2026-12-29","m","1500","250","125","All lots"/);
+});
+
+
+test('recorded net movement stays signed and exact in the report CSV', () => {
+  const at = Date.parse('2026-12-30T12:00:00Z');
+  const rows = records.dailyMovementSummary(
+    [{receivedAt:at,unit:'m',quantity:1000}],
+    [{issuedAt:at,lines:[{unit:'m',quantity:750}]}],
+    [{at,unit:'m',quantity:375},{at,unit:'kg',quantity:Number.MAX_SAFE_INTEGER}]
+  );
+  assert.deepEqual(rows.map(records.netMovement),[-9007199254740991n,-125n]);
+  assert.match(records.dailyMovementCsv(rows),/"All lots","-125"/);
+  assert.match(records.dailyMovementCsv(rows),/"All lots","-9007199254740991"/);
+  assert.equal(records.netMovement({received:375n,billed:250n,damaged:125n}),0n);
 });

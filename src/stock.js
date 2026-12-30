@@ -41,8 +41,10 @@ export function inr(paise) {
 }
 
 export function units(quantity) {
-  const fraction = String(BigInt(quantity) % 1000n).padStart(3, '0').replace(/0+$/, '');
-  return formatter.format(BigInt(quantity) / 1000n) + (fraction ? '.' + fraction : '');
+  const value = BigInt(quantity);
+  const magnitude = value < 0n ? -value : value;
+  const fraction = String(magnitude % 1000n).padStart(3, '0').replace(/0+$/, '');
+  return (value < 0n ? '-' : '') + formatter.format(magnitude / 1000n) + (fraction ? '.' + fraction : '');
 }
 
 // Register a new synthetic lot with zero balance; physical stock only enters via receipts.

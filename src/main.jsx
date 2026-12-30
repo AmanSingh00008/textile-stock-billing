@@ -309,7 +309,7 @@ function DailyMovementReport({ receipts, invoices, writeOffs, lots }) {
   const rows = useMemo(() => records.dailyMovementSummary(receipts,invoices,writeOffs,from,to,lotId),
     [receipts,invoices,writeOffs,from,to,lotId]);
   return <section className="panel" aria-labelledby="movement-report-heading">
-    <div className="panel-header"><p className="kicker">06 / Reporting</p><h2 id="movement-report-heading">Daily stock movement</h2><p className="muted">Recorded receipts, billed quantities and damage write-offs by day and unit (UTC). Opening and closing balances are not inferred.</p></div>
+    <div className="panel-header"><p className="kicker">06 / Reporting</p><h2 id="movement-report-heading">Daily stock movement</h2><p className="muted">Recorded receipts, billed quantities and damage write-offs by day and unit (UTC). Net movement = receipts minus billed quantities and damage. Opening and closing balances are not inferred.</p></div>
     <div className="record-filter">
       <label>Movement lot<select value={lotId} onChange={event=>setLotId(event.target.value)}><option value="">All lots</option>{lots.map(lot=><option key={lot.id} value={lot.id}>{lot.id} · {lot.name}</option>)}</select></label>
       <label>Movement from (UTC)<input type="date" value={from} max={to || undefined} onChange={event=>{const [start,end]=records.updateDateRange(from,to,'from',event.target.value);setFrom(start);setTo(end);}} /></label>
@@ -319,8 +319,8 @@ function DailyMovementReport({ receipts, invoices, writeOffs, lots }) {
       <p className="muted" role="status">{rows.length ? rows.length + ' day and unit rows' : 'No recorded movements match these filters.'}</p>
     </div>
     {rows.length > 0 && <div className="table-scroll" role="region" aria-label="Daily movement table" tabIndex={0}>
-      <table><thead><tr><th scope="col">UTC day</th><th scope="col">Unit</th><th scope="col">Received</th><th scope="col">Billed</th><th scope="col">Damaged</th></tr></thead>
-        <tbody>{rows.map(row=><tr key={row.day+'|'+row.unit}><th scope="row">{row.day}</th><td>{row.unit}</td><td>{units(row.received)}</td><td>{units(row.billed)}</td><td>{units(row.damaged)}</td></tr>)}</tbody>
+      <table><thead><tr><th scope="col">UTC day</th><th scope="col">Unit</th><th scope="col">Received</th><th scope="col">Billed</th><th scope="col">Damaged</th><th scope="col">Net movement</th></tr></thead>
+        <tbody>{rows.map(row=><tr key={row.day+'|'+row.unit}><th scope="row">{row.day}</th><td>{row.unit}</td><td>{units(row.received)}</td><td>{units(row.billed)}</td><td>{units(row.damaged)}</td><td>{units(records.netMovement(row))}</td></tr>)}</tbody>
       </table>
     </div>}
   </section>;

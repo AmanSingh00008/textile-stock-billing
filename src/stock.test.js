@@ -332,3 +332,13 @@ test('stock writes and backup dates stay representable by UTC calendar controls'
     assert.equal(finalizeInvoice(received,[line(1000)],'Date',at).invoices[0].issuedAt,at);
   }
 });
+
+
+test('signed quantity formatting keeps the sign on sub-unit and fractional net movement', async () => {
+  const {units} = await import('./stock.js');
+  assert.equal(units(-125n),'-0.125');
+  assert.equal(units(-1001n),'-1.001');
+  assert.equal(units(-2000n),'-2');
+  assert.equal(units(2001n),'2.001');
+  assert.equal(units(0n),'0');
+});
