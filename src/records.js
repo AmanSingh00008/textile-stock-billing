@@ -13,6 +13,22 @@ export function searchInvoices(invoices, query) {
     matchesSearch(query, [id, reference, ...lines.flatMap(({ lotId, name, shade }) => [lotId, name, shade])]));
 }
 
+// Keep complete invoices when scoping by a lot so invoice totals and exports
+// still reconcile; lot subtotals count matching lines only.
+export function filterInvoicesByLot(invoices, lotId) {
+  return lotId ? invoices.filter(invoice => invoice.lines.some(line => line.lotId === lotId)) : invoices;
+}
+
+export function invoiceLotTotals(invoices, lotId) {
+  return invoices.reduce((totals, invoice) => {
+    for (const line of invoice.lines) if (line.lotId === lotId) {
+      totals[line.unit] += BigInt(line.quantity);
+      totals.subtotal += BigInt(line.subtotal);
+    }
+    return totals;
+  }, {m:0n, kg:0n, subtotal:0n});
+}
+
 export function searchReceipts(receipts, lots, query) {
   const matchingLots = new Set(searchLots(lots, query).map(lot => lot.id));
   return receipts.filter(receipt => matchingLots.has(receipt.lotId));

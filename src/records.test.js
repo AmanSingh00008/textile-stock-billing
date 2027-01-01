@@ -286,3 +286,28 @@ test('recorded net movement stays signed and exact in the report CSV', () => {
   assert.match(records.dailyMovementCsv(rows),/"All lots","-9007199254740991"/);
   assert.equal(records.netMovement({received:375n,billed:250n,damaged:125n}),0n);
 });
+
+
+test('exact billed-lot filter preserves whole invoices while selected-lot subtotals reconcile', () => {
+  const both = finalizeInvoice(initialStock, [{lotId:'CT-2401',quantity:2500},{lotId:'VS-2403',quantity:125}], 'Mixed invoice', 0);
+  const next = finalizeInvoice(both, [{lotId:'LN-2402',quantity:1000}], 'Unrelated invoice', 86400000);
+  const invoices = next.invoices;
+  const selected = records.filterInvoicesByLot(invoices,'CT-2401');
+  assert.deepEqual(selected,[both.invoices[0]]);
+  assert.equal(selected[0].lines.length,2);
+  assert.equal(records.invoiceTotal(selected),50250n);
+  assert.deepEqual(records.invoiceLotTotals(selected,'CT-2401'),{m:2500n,kg:0n,subtotal:46250n});
+  assert.deepEqual(records.invoiceLotTotals(selected,'VS-2403'),{m:0n,kg:125n,subtotal:4000n});
+  assert.match(records.invoiceCsv(selected),/"VS-2403"/);
+  assert.deepEqual(records.filterInvoicesByLot(invoices,'CT-24'),[]);
+  assert.deepEqual(records.filterInvoicesByLot(invoices,''),invoices);
+  assert.deepEqual(records.invoiceLotTotals([], 'CT-2401'),{m:0n,kg:0n,subtotal:0n});
+});
+
+test('billed-lot totals combine with query and UTC date filters without changing input order', () => {
+  const a = finalizeInvoice(initialStock,[{lotId:'CT-2401',quantity:1000}],'Day one',0);
+  const b = finalizeInvoice(a,[{lotId:'CT-2401',quantity:125}],'Day two',86400000);
+  const selected = records.filterByDate(records.filterInvoicesByLot(records.searchInvoices(b.invoices,'day'),'CT-2401'),'issuedAt','1970-01-02','1970-01-02');
+  assert.deepEqual(records.invoiceLotTotals(selected,'CT-2401'),{m:125n,kg:0n,subtotal:2313n});
+  assert.deepEqual(b.invoices.map(invoice=>invoice.id),['TX-0002','TX-0001']);
+});

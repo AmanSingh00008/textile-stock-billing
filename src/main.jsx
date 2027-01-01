@@ -263,24 +263,28 @@ function ReceiptHistory({ receipts, lots }) {
   );
 }
 
-function InvoiceHistory({ invoices }) {
+function InvoiceHistory({ invoices, lots }) {
   const [query, setQuery] = useState('');
+  const [lotId, setLotId] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [oldest, setOldest] = useState(false);
-  const shownInvoices = records.sortByRecordDate(records.filterByDate(records.searchInvoices(invoices, query), 'issuedAt', from, to), 'issuedAt', oldest);
+  const shownInvoices = records.sortByRecordDate(records.filterByDate(records.filterInvoicesByLot(records.searchInvoices(invoices, query), lotId), 'issuedAt', from, to), 'issuedAt', oldest);
+  const lotTotals = lotId ? records.invoiceLotTotals(shownInvoices, lotId) : null;
   if (!invoices.length) return <p className="muted empty">No invoices yet. Issue one from the draft to see it here.</p>;
   return (
     <>
       <div className="record-filter">
         <label>Find an invoice <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Invoice ID, reference or billed lot" /></label>
+        <label>Billed lot <select value={lotId} onChange={event=>setLotId(event.target.value)}><option value="">All lots</option>{lots.map(lot=><option key={lot.id} value={lot.id}>{lot.id} · {lot.name}</option>)}</select></label>
         <label>Issued from (UTC) <input type="date" value={from} max={to || undefined} onChange={event => { const [start,end] = records.updateDateRange(from,to,'from',event.target.value); setFrom(start); setTo(end); }} /></label>
         <label>Issued through (UTC) <input type="date" min={from || undefined} value={to} onChange={event => { const [start,end] = records.updateDateRange(from,to,'to',event.target.value); setFrom(start); setTo(end); }} /></label>
         <label className="availability-filter"><input type="checkbox" checked={oldest} onChange={event=>setOldest(event.target.checked)} /> Oldest first</label>
         <button type="button" className="secondary" disabled={!shownInvoices.length} onClick={() => records.downloadCsv('demo-invoices.csv', records.invoiceCsv(shownInvoices))}>Download visible invoice lines (CSV)</button>
         <button type="button" className="secondary" disabled={!shownInvoices.length} onClick={() => records.downloadCsv('demo-invoice-summary.csv', records.invoiceSummaryCsv(shownInvoices))}>Download visible invoice totals (CSV)</button>
+        {lotTotals && <p className="muted">Selected lot only ({lotId}): {units(lotTotals.m)} m · {units(lotTotals.kg)} kg · {inr(lotTotals.subtotal)} billed. Invoices and downloads below retain all lines and full invoice totals.</p>}
         <p className="muted">Visible billed quantities: {units(records.billedQuantities(shownInvoices).m)} m · {units(records.billedQuantities(shownInvoices).kg)} kg</p>
-        <button type="button" className="secondary" onClick={()=>{setQuery("");setFrom("");setTo("");setOldest(false);}}>Clear invoice filters</button>
+        <button type="button" className="secondary" onClick={()=>{setQuery("");setLotId("");setFrom("");setTo("");setOldest(false);}}>Clear invoice filters</button>
         <p className="muted" role="status">{shownInvoices.length ? `${shownInvoices.length} invoices shown · ${inr(records.invoiceTotal(shownInvoices))} billed.` : 'No invoices match this search.'}</p>
       </div>
     <ul className="history">{shownInvoices.map((invoice) => (
@@ -525,7 +529,7 @@ function App() {
 
         <section className="panel" aria-labelledby="history-heading">
           <div className="panel-header"><p className="kicker">03 / Records</p><h2 id="history-heading">Invoice history</h2></div>
-          <InvoiceHistory key={restoredRevision} invoices={stock.invoices} />
+          <InvoiceHistory key={restoredRevision} invoices={stock.invoices} lots={stock.lots} />
         </section>
         <section className="panel" aria-labelledby="receipt-history-heading">
           <div className="panel-header"><p className="kicker">04 / Records</p><h2 id="receipt-history-heading">Stock receipts</h2></div>
